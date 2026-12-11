@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محفظتي - إدارة استثمارات تداول</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #94a3b8;
+    --thead: #cbd5e1;
+    --row-even: #ffffff;
+    --row-odd: #e2e8f0;
+    --primary: #0284c7;
+    --primary-text: #ffffff;
+    --green: #15803d;
+    --red: #b91c1c;
+    --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  }
+  body.dark {
+    --bg: #0b1120;
+    --card: #111827;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: #334155;
+    --thead: #1e293b;
+    --row-even: #0f172a;
+    --row-odd: #1e293b;
+    --primary: #38bdf8;
+    --primary-text: #0b1120;
+    --green: #4ade80;
+    --red: #f87171;
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  }
+  * {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    transition: background 0.2s, color 0.2s;
+    padding-bottom: 48px;
+  }
+  header {
+    background: var(--card);
+    border-bottom: 2px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    box-shadow: var(--shadow);
+  }
+  .brand {
+    font-size: 1.15rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+  }
+  button {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    padding: 8px 11px;
+    border-radius: 9px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  button:hover {
+    filter: brightness(0.97);
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  button.primary {
+    background: var(--primary);
+    color: var(--primary-text);
+    border-color: var(--primary);
+  }
+  button.active-nav {
+    background: var(--primary);
+    color: var(--primary-text);
+    border-color: var(--primary);
+  }
+  button.danger {
+    background: var(--red);
+    color: #ffffff;
+    border-color: var(--red);
+  }
+  button.small {
+    padding: 5px 9px;
+    font-size: 0.78rem;
+    border-radius: 7px;
+  }
+  .cloud-badge {
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    color: var(--muted);
+  }
+  .cloud-badge.ok { color: var(--green); border-color: var(--green); }
+  .cloud-badge.err { color: var(--red); border-color: var(--red); }
+
+  .container {
+    max-width: 1320px;
+    margin: 16px auto;
+    padding: 0 14px;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+  .stat-label {
+    font-size: 0.79rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .stat-val {
+    font-size: 1.15rem;
+    font-weight: 800;
+  }
+  .stat-sub {
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-top: 3px;
+  }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+
+  .panel {
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .panel-head {
+    padding: 12px 16px;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--thead);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .panel-title {
+    font-weight: 800;
+    font-size: 1rem;
+  }
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 960px;
+  }
+  th {
+    background: var(--thead);
+    color: var(--text);
+    text-align: right;
+    padding: 11px 10px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 10px 10px;
+    font-size: 0.85rem;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  /* نظام التسطير بألوان مختلفة */
+  .striped-table tbody tr:nth-child(odd) {
+    background-color: var(--row-even);
+  }
+  .striped-table tbody tr:nth-child(even) {
+    background-color: var(--row-odd);
+  }
+  .striped-list > .striped-item:nth-child(odd) {
+    background-color: var(--row-even);
+  }
+  .striped-list > .striped-item:nth-child(even) {
+    background-color: var(--row-odd);
+  }
+
+  .company-link {
+    color: var(--primary);
+    font-weight: 800;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .price-input {
+    width: 92px;
+    padding: 5px 7px;
+    border-radius: 7px;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-weight: 700;
+    text-align: center;
+  }
+  .empty-box {
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--muted);
+    background: var(--row-even);
+  }
+  .empty-box h3 {
+    color: var(--text);
+    margin: 0 0 8px;
+  }
+
+  /* صور الدفتر */
+  .notebook-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px;
+    padding: 14px;
+  }
+  .notebook-card {
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .notebook-card img {
+    width: 100%;
+    height: 170px;
+    object-fit: cover;
+    display: block;
+    background: var(--bg);
+  }
+  .notebook-meta {
+    padding: 10px;
+    font-size: 0.82rem;
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 60;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal {
+    background: var(--card);
+    color: var(--text);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 820px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+  }
+  .modal-header {
+    padding: 13px 16px;
+    border-bottom: 1.5px solid var(--border);
+    background: var(--thead);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .modal-body {
+    padding: 16px;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+  }
+  label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 700;
+    margin-bottom: 5px;
+    color: var(--muted);
+  }
+  input, select, textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 0.9rem;
+  }
+  .detail-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .metric-box {
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .metric-box .m-lbl {
+    font-size: 0.77rem;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .metric-box .m-val {
+    font-size: 0.98rem;
+    font-weight: 800;
+    margin-top: 4px;
+  }
+  .section-sub {
+    font-weight: 800;
+    margin: 14px 0 8px;
+    font-size: 0.95rem;
+  }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 18px;
+    background: #0f172a;
+    color: #ffffff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.25s;
+    z-index: 95;
+  }
+  .toast.show {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">📈 محفظتي <span style="font-size:0.8rem;color:var(--muted);font-weight:700;">(تداول)</span></div>
+  <div class="toolbar">
+    <button class="nav-btn active-nav" data-view="dashboard" onclick="switchView('dashboard')">لوح التحكم</button>
+    <button class="primary" onclick="openTxModal()">+ إضافة عملية شراء/بيع شركة</button>
+    <button class="nav-btn" data-view="transactions" onclick="switchView('transactions')">سجل العمليات (<span id="countTx">0</span>)</button>
+    <button class="nav-btn" data-view="dividends" onclick="switchView('dividends')">التوزيعات النقدية (<span id="countDiv">0</span>)</button>
+    <button class="nav-btn" data-view="compare" onclick="switchView('compare')">مقارنة الشركات</button>
+    <button class="nav-btn" data-view="notebook" onclick="switchView('notebook')">المراجعة بالصور (<span id="countPhotos">0</span>)</button>
+    <button id="undoBtn" onclick="undo()" title="تراجع">↩</button>
+    <button id="redoBtn" onclick="redo()" title="إعادة">↪</button>
+    <button onclick="openBackupModal()">💾 نسخ احتياطي</button>
+    <button onclick="toggleTheme()" id="themeBtn">🌙 الوضع الليلي</button>
+    <span class="cloud-badge" id="cloudBadge" onclick="cloudRetry()" title="اضغط لإعادة المحاولة">☁ جارٍ الاتصال...</span>
+  </div>
+</header>
+
+<div class="container">
+  <!-- لوح التحكم (البطاقات الست + جدول الشركات المملوكة) -->
+  <div id="view-dashboard">
+    <div class="summary-grid" id="summaryGrid"></div>
+    <div class="panel" id="holdingsPanel"></div>
+  </div>
+
+  <!-- سجل العمليات -->
+  <div id="view-transactions" style="display:none;">
+    <div class="panel" id="transactionsPanel"></div>
+  </div>
+
+  <!-- التوزيعات النقدية -->
+  <div id="view-dividends" style="display:none;">
+    <div class="panel" id="dividendsPanel"></div>
+  </div>
+
+  <!-- مقارنة الشركات -->
+  <div id="view-compare" style="display:none;">
+    <div class="panel" id="comparePanel"></div>
+  </div>
+
+  <!-- المراجعة بالصور (صور الدفتر) -->
+  <div id="view-notebook" style="display:none;">
+    <div class="panel" id="notebookPanel"></div>
+  </div>
+</div>
+
+<!-- نافذة إضافة / تعديل عملية شراء أو بيع -->
+<div class="modal-backdrop" id="txModal">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <strong id="txModalTitle">إضافة عملية شراء / بيع شركة</strong>
+      <button class="small" onclick="closeModal('txModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="txId">
+      <div class="form-grid">
+        <div>
+          <label>اسم الشركة</label>
+          <input type="text" id="txName" placeholder="مثال: سابك" list="companyNamesList">
+          <datalist id="companyNamesList"></datalist>
+        </div>
+        <div>
+          <label>رمز الشركة</label>
+          <input type="text" id="txSymbol" placeholder="مثال: 2010">
+        </div>
+        <div>
+          <label>نوع العملية</label>
+          <select id="txType">
+            <option value="buy">شراء</option>
+            <option value="sell">بيع</option>
+          </select>
+        </div>
+        <div>
+          <label>تاريخ العملية</label>
+          <input type="date" id="txDate">
+        </div>
+        <div>
+          <label>عدد الأسهم</label>
+          <input type="number" id="txShares" step="any" min="0.0001" placeholder="0">
+        </div>
+        <div>
+          <label>سعر السهم (ريال)</label>
+          <input type="number" id="txPrice" step="any" min="0" placeholder="0.00">
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <label>إرفاق صورة من الدفتر (اختياري)</label>
+        <input type="file" id="txPhotoInput" accept="image/*" capture="environment">
+      </div>
+      <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
+        <button onclick="closeModal('txModal')">إلغاء</button>
+        <button class="primary" onclick="saveTx()">حفظ العملية</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة إضافة / تعديل توزيعة نقدية -->
+<div class="modal-backdrop" id="divModal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <strong id="divModalTitle">إضافة توزيعة نقدية</strong>
+      <button class="small" onclick="closeModal('divModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="divId">
+      <div class="form-grid">
+        <div>
+          <label>اسم الشركة</label>
+          <input type="text" id="divName" placeholder="مثال: سابك" list="companyNamesList">
+        </div>
+        <div>
+          <label>رمز الشركة</label>
+          <input type="text" id="divSymbol" placeholder="مثال: 2010">
+        </div>
+        <div>
+          <label>تاريخ التوزيع</label>
+          <input type="date" id="divDate">
+        </div>
+        <div>
+          <label>مبلغ التوزيعة النقدية (ريال)</label>
+          <input type="number" id="divAmount" step="any" min="0" placeholder="0.00">
+        </div>
+      </div>
+      <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
+        <button onclick="closeModal('divModal')">إلغاء</button>
+        <button class="primary" onclick="saveDiv()">حفظ التوزيعة</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة تفاصيل الشركة -->
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <strong id="detailTitle">تفاصيل الشركة</strong>
+      <button class="small" onclick="closeModal('detailModal')">✕</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+  </div>
+</div>
+
+<!-- نافذة النسخ الاحتياطي -->
+<div class="modal-backdrop" id="backupModal">
+  <div class="modal" style="max-width:580px;">
+    <div class="modal-header">
+      <strong>النسخ الاحتياطي واستعادة البيانات (JSON)</strong>
+      <button class="small" onclick="closeModal('backupModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:0.85rem;color:var(--muted);margin-top:0;">
+        يتم الحفظ تلقائياً في المتصفح وفي السحابة (Supabase). يمكنك تحميل ملف JSON أو نسخ/لصق الكود عند الحاجة.
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <button class="primary" onclick="downloadJSON()">⬇ تحميل ملف JSON</button>
+        <button onclick="copyJSON()">📋 نسخ الكود</button>
+        <button class="danger" onclick="resetPortfolio()">🗑 تصفير المحفظة</button>
+      </div>
+      <label>كود البيانات (JSON):</label>
+      <textarea id="jsonArea" rows="7" dir="ltr" style="font-family:monospace;font-size:0.78rem;"></textarea>
+      <div style="margin-top:10px;display:flex;justify-content:flex-end;gap:8px;">
+        <button onclick="closeModal('backupModal')">إغلاق</button>
+        <button class="primary" onclick="importJSON()">استيراد وحفظ الكود</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">تم الحفظ تلقائياً</div>
+
+<script>
+const STORAGE_KEY = 'tadawul_portfolio_v2_clean';
+const DIRTY_KEY = 'tadawul_portfolio_dirty';
+
+/* ===== إعدادات Supabase ===== */
+const SB_URL = 'https://voeouyqlcumsodbmfnkp.supabase.co';
+const SB_KEY = 'sb_publishable_ZsqlZWK73k2f_HqBfWxI3g_ULZC-R5P';
+
+let state = {
+  transactions: [],
+  dividends: [],
+  currentPrices: {},
+  notebookPhotos: [],
+  dark: false
+};
+let historyStack = [];
+let redoStack = [];
+let activeView = 'dashboard';
+let activeDetailKey = null;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function loadState() {
+  let raw = null;
+  try {
+    if (location.hash && location.hash.startsWith('#data=')) {
+      raw = decodeURIComponent(escape(atob(location.hash.slice(6))));
+    }
+  } catch (e) {}
+  if (!raw) {
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+  }
+  if (!raw) {
+    try { raw = sessionStorage.getItem(STORAGE_KEY); } catch (e) {}
+  }
+  if (!raw && window.name && window.name.startsWith('PORTFOLIO_V2:')) {
+    raw = window.name.slice(13);
+  }
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      state = {
+        transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+        dividends: Array.isArray(parsed.dividends) ? parsed.dividends : [],
+        currentPrices: parsed.currentPrices && typeof parsed.currentPrices === 'object' ? parsed.currentPrices : {},
+        notebookPhotos: Array.isArray(parsed.notebookPhotos) ? parsed.notebookPhotos : [],
+        dark: !!parsed.dark
+      };
+    } catch (e) {}
+  }
+  applyTheme();
+}
+
+/* حفظ محلي فقط (بدون مزامنة سحابية) */
+function saveLocal() {
+  const raw = JSON.stringify(state);
+  try { localStorage.setItem(STORAGE_KEY, raw); } catch (e) {}
+  try { sessionStorage.setItem(STORAGE_KEY, raw); } catch (e) {}
+  try { window.name = 'PORTFOLIO_V2:' + raw; } catch (e) {}
+  try {
+    const lightState = JSON.stringify({
+      transactions: state.transactions,
+      dividends: state.dividends,
+      currentPrices: state.currentPrices,
+      dark: state.dark
+    });
+    const encoded = btoa(unescape(encodeURIComponent(lightState)));
+    if (encoded.length < 32000) {
+      history.replaceState(null, '', '#data=' + encoded);
+    }
+  } catch (e) {}
+}
+
+function persistState(silent = false) {
+  saveLocal();
+  try { localStorage.setItem(DIRTY_KEY, '1'); } catch (e) {}
+  scheduleCloudSave(600);
+  updateUndoRedoButtons();
+  if (!silent) showToast('✓ تم الحفظ تلقائياً');
+}
+
+function pushHistory() {
+  historyStack.push(JSON.stringify(state));
+  if (historyStack.length > 40) historyStack.shift();
+  redoStack = [];
+  updateUndoRedoButtons();
+}
+
+function undo() {
+  if (!historyStack.length) return;
+  redoStack.push(JSON.stringify(state));
+  state = JSON.parse(historyStack.pop());
+  applyTheme();
+  persistState(true);
+  renderAll();
+  showToast('↩ تم التراجع');
+}
+
+function redo() {
+  if (!redoStack.length) return;
+  historyStack.push(JSON.stringify(state));
+  state = JSON.parse(redoStack.pop());
+  applyTheme();
+  persistState(true);
+  renderAll();
+  showToast('↪ تمت الإعادة');
+}
+
+function updateUndoRedoButtons() {
+  document.getElementById('undoBtn').disabled = historyStack.length === 0;
+  document.getElementById('redoBtn').disabled = redoStack.length === 0;
+}
+
+function toggleTheme() {
+  state.dark = !state.dark;
+  applyTheme();
+  persistState(true);
+}
+
+function applyTheme() {
+  document.body.classList.toggle('dark', state.dark);
+  document.getElementById('themeBtn').textContent = state.dark ? '☀️ وضع النهار' : '🌙 الوضع الليلي';
+}
+
+/* ===== المزامنة مع Supabase ===== */
+let cloudReady = false;
+let cloudSaving = false;
+let cloudPending = false;
+let cloudTimer = null;
+let cloudRetryTimer = null;
+let cloudPhotoIds = new Set();
+
+function sbHeaders(extra) {
+  return Object.assign({ 'apikey': SB_KEY, 'Content-Type': 'application/json' }, extra || {});
+}
+
+function setCloudStatus(text, cls) {
+  const b = document.getElementById('cloudBadge');
+  b.textContent = text;
+  b.className = 'cloud-badge' + (cls ? ' ' + cls : '');
+}
+
+function isDirty() {
+  try { return localStorage.getItem(DIRTY_KEY) === '1'; } catch (e) { return false; }
+}
+function setDirty(v) {
+  try { if (v) localStorage.setItem(DIRTY_KEY, '1'); else localStorage.removeItem(DIRTY_KEY); } catch (e) {}
+}
+
+function stateHasData(s) {
+  return !!(s && ((s.transactions && s.transactions.length) ||
+                  (s.dividends && s.dividends.length) ||
+                  (s.currentPrices && Object.keys(s.currentPrices).length)));
+}
+
+async function cloudLoad() {
+  setCloudStatus('☁ جارٍ الاتصال...', '');
+  try {
+    const r1 = await fetch(`${SB_URL}/rest/v1/portfolio_state?id=eq.main&select=data`, { headers: sbHeaders() });
+    if (!r1.ok) throw new Error('state ' + r1.status);
+    const rows = await r1.json();
+    const remote = rows[0] && rows[0].data ? rows[0].data : {};
+
+    const r2 = await fetch(`${SB_URL}/rest/v1/notebook_photos?select=id,label,photo_date,data_url&order=created_at.asc`, { headers: sbHeaders() });
+    if (!r2.ok) throw new Error('photos ' + r2.status);
+    const photoRows = await r2.json();
+    const remotePhotos = photoRows.map(p => ({
+      id: p.id, label: p.label || '', date: p.photo_date || '', dataUrl: p.data_url
+    }));
+    cloudPhotoIds = new Set(remotePhotos.map(p => p.id));
+
+    // دمج الصور: صور السحابة + الصور المحلية غير الموجودة فيها
+    const merged = [...remotePhotos];
+    for (const p of state.notebookPhotos) {
+      if (!cloudPhotoIds.has(p.id)) merged.push(p);
+    }
+
+    if (stateHasData(remote) && !isDirty()) {
+      // السحابة هي المرجع
+      state = {
+        transactions: Array.isArray(remote.transactions) ? remote.transactions : [],
+        dividends: Array.isArray(remote.dividends) ? remote.dividends : [],
+        currentPrices: remote.currentPrices && typeof remote.currentPrices === 'object' ? remote.currentPrices : {},
+        notebookPhotos: merged,
+        dark: !!remote.dark
+      };
+      historyStack = []; redoStack = [];
+      applyTheme();
+      saveLocal();
+      renderAll();
+      updateUndoRedoButtons();
+      cloudReady = true;
+      // لو كانت هناك صور محلية غير مرفوعة، نرفعها
+      if (merged.length !== remotePhotos.length) scheduleCloudSave(300);
+      else setCloudStatus('☁ محفوظ', 'ok');
+    } else {
+      // المحلي هو الأحدث أو السحابة فارغة: نرفع المحلي
+      state.notebookPhotos = merged;
+      saveLocal();
+      renderAll();
+      cloudReady = true;
+      if (stateHasData(state) || merged.length) scheduleCloudSave(200);
+      else setCloudStatus('☁ محفوظ', 'ok');
+    }
+  } catch (e) {
+    cloudReady = false;
+    setCloudStatus('⚠ لا يوجد اتصال بالسحابة', 'err');
+    clearTimeout(cloudRetryTimer);
+    cloudRetryTimer = setTimeout(cloudLoad, 15000);
+  }
+}
+
+function scheduleCloudSave(delay) {
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(cloudSave, delay);
+}
+
+async function cloudSave() {
+  if (!cloudReady) return;
+  if (cloudSaving) { cloudPending = true; return; }
+  cloudSaving = true;
+  setCloudStatus('☁ جارٍ الحفظ...', '');
+  try {
+    const body = {
+      id: 'main',
+      data: {
+        transactions: state.transactions,
+        dividends: state.dividends,
+        currentPrices: state.currentPrices,
+        dark: state.dark
+      }
+    };
+    const r = await fetch(`${SB_URL}/rest/v1/portfolio_state?on_conflict=id`, {
+      method: 'POST',
+      headers: sbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+      body: JSON.stringify(body)
+    });
+    if (!r.ok) throw new Error('save ' + r.status);
+
+    // مزامنة الصور (إضافة الجديد وحذف المحذوف)
+    const localIds = new Set(state.notebookPhotos.map(p => p.id));
+    for (const p of state.notebookPhotos) {
+      if (cloudPhotoIds.has(p.id)) continue;
+      const pr = await fetch(`${SB_URL}/rest/v1/notebook_photos`, {
+        method: 'POST',
+        headers: sbHeaders({ 'Prefer': 'return=minimal' }),
+        body: JSON.stringify({
+          id: p.id,
+          label: p.label || null,
+          photo_date: p.date || null,
+          data_url: p.dataUrl
+        })
+      });
+      if (!pr.ok && pr.status !== 409) throw new Error('photo ' + pr.status);
+      cloudPhotoIds.add(p.id);
+    }
+    for (const id of [...cloudPhotoIds]) {
+      if (localIds.has(id)) continue;
+      const dr = await fetch(`${SB_URL}/rest/v1/notebook_photos?id=eq.${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: sbHeaders({ 'Prefer': 'return=minimal' })
+      });
+      if (!dr.ok) throw new Error('del ' + dr.status);
+      cloudPhotoIds.delete(id);
+    }
+
+    if (!cloudPending) setDirty(false);
+    setCloudStatus('☁ محفوظ', 'ok');
+  } catch (e) {
+    setCloudStatus('⚠ فشل الحفظ - اضغط للإعادة', 'err');
+    clearTimeout(cloudRetryTimer);
+    cloudRetryTimer = setTimeout(() => scheduleCloudSave(0), 15000);
+  }
+  cloudSaving = false;
+  if (cloudPending) {
+    cloudPending = false;
+    scheduleCloudSave(300);
+  }
+}
+
+function cloudRetry() {
+  clearTimeout(cloudRetryTimer);
+  if (!cloudReady) cloudLoad();
+  else scheduleCloudSave(0);
+}
+
+/* ===== أدوات التنسيق والحساب ===== */
+function fmt(n) {
+  return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtInt(n) {
+  return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 4 });
+}
+function signClass(n) {
+  return n > 0.0001 ? 'pos' : (n < -0.0001 ? 'neg' : '');
+}
+function companyKey(name, symbol) {
+  return ((symbol || '').trim() || (name || '').trim()).toUpperCase();
+}
+
+function computeHoldings() {
+  const map = {};
+  const sortedTx = [...state.transactions].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+  for (const tx of sortedTx) {
+    const key = companyKey(tx.name, tx.symbol);
+    if (!key) continue;
+    if (!map[key]) {
+      map[key] = {
+        key,
+        name: (tx.name || '').trim(),
+        symbol: (tx.symbol || '').trim(),
+        shares: 0,
+        invested: 0,
+        realizedPnL: 0,
+        totalDiv: 0,
+        txList: [],
+        divList: []
+      };
+    }
+    const item = map[key];
+    if (tx.name) item.name = tx.name.trim();
+    if (tx.symbol) item.symbol = tx.symbol.trim();
+    item.txList.push(tx);
+
+    const qty = Number(tx.shares) || 0;
+    const price = Number(tx.price) || 0;
+    if (tx.type === 'buy') {
+      item.shares += qty;
+      item.invested += qty * price;
+    } else if (tx.type === 'sell') {
+      const avg = item.shares > 0 ? item.invested / item.shares : 0;
+      const sellQty = Math.min(qty, item.shares);
+      item.realizedPnL += (price - avg) * sellQty;
+      item.invested -= avg * sellQty;
+      item.shares -= sellQty;
+      if (item.shares <= 0.000001) {
+        item.shares = 0;
+        item.invested = 0;
+      }
+    }
+  }
+
+  for (const dv of state.dividends) {
+    const key = companyKey(dv.name, dv.symbol);
+    if (!key) continue;
+    if (!map[key]) {
+      map[key] = {
+        key,
+        name: (dv.name || '').trim(),
+        symbol: (dv.symbol || '').trim(),
+        shares: 0,
+        invested: 0,
+        realizedPnL: 0,
+        totalDiv: 0,
+        txList: [],
+        divList: []
+      };
+    }
+    if (dv.name) map[key].name = dv.name.trim();
+    if (dv.symbol) map[key].symbol = dv.symbol.trim();
+    map[key].totalDiv += Number(dv.amount) || 0;
+    map[key].divList.push(dv);
+  }
+
+  return Object.values(map).map(item => {
+    const avgCost = item.shares > 0 ? item.invested / item.shares : 0;
+    const lastBuy = [...item.txList].reverse().find(t => t.type === 'buy');
+    const curPrice = state.currentPrices[item.key] !== undefined
+      ? Number(state.currentPrices[item.key])
+      : (lastBuy ? Number(lastBuy.price) : 0);
+    const currentValue = item.shares * curPrice;
+    const pricePnL = (currentValue - item.invested) + item.realizedPnL;
+    const pricePnLPct = item.invested > 0 ? (pricePnL / item.invested) * 100 : 0;
+    const totalPnL = pricePnL + item.totalDiv;
+    const totalPnLPct = item.invested > 0 ? (totalPnL / item.invested) * 100 : 0;
+    const divYieldInvested = item.invested > 0 ? (item.totalDiv / item.invested) * 100 : 0;
+    const divYieldCurrent = currentValue > 0 ? (item.totalDiv / currentValue) * 100 : 0;
+
+    return {
+      ...item,
+      avgCost,
+      curPrice,
+      currentValue,
+      pricePnL,
+      pricePnLPct,
+      totalPnL,
+      totalPnLPct,
+      divYieldInvested,
+      divYieldCurrent
+    };
+  });
+}
+
+function updateCurrentPrice(key, val) {
+  const num = parseFloat(val);
+  if (isNaN(num) || num < 0) return;
+  pushHistory();
+  state.currentPrices[key] = num;
+  persistState();
+  renderAll();
+  if (activeDetailKey === key) openDetailModal(key);
+}
+
+function switchView(view) {
+  activeView = view;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active-nav', b.dataset.view === view));
+  ['dashboard', 'transactions', 'dividends', 'compare', 'notebook'].forEach(v => {
+    document.getElementById('view-' + v).style.display = v === view ? 'block' : 'none';
+  });
+}
+
+function renderAll() {
+  const holdings = computeHoldings();
+  document.getElementById('countTx').textContent = state.transactions.length;
+  document.getElementById('countDiv').textContent = state.dividends.length;
+  document.getElementById('countPhotos').textContent = state.notebookPhotos.length;
+
+  const dl = document.getElementById('companyNamesList');
+  dl.innerHTML = holdings.map(h => `<option value="${h.name}">`).join('');
+
+  const totInvested = holdings.reduce((s, h) => s + h.invested, 0);
+  const totValue = holdings.reduce((s, h) => s + h.currentValue, 0);
+  const totPricePnL = holdings.reduce((s, h) => s + h.pricePnL, 0);
+  const totDiv = holdings.reduce((s, h) => s + h.totalDiv, 0);
+  const totAllPnL = totPricePnL + totDiv;
+  const pricePct = totInvested > 0 ? (totPricePnL / totInvested) * 100 : 0;
+  const allPct = totInvested > 0 ? (totAllPnL / totInvested) * 100 : 0;
+  const divFromInvestedPct = totInvested > 0 ? (totDiv / totInvested) * 100 : 0;
+  const divFromCurrentPct = totValue > 0 ? (totDiv / totValue) * 100 : 0;
+
+  document.getElementById('summaryGrid').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">1. إجمالي قيمة المحفظة الحالي</div>
+      <div class="stat-val">${fmt(totValue)} <small style="font-size:0.75rem;">ر.س</small></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">2. إجمالي المبالغ المستثمرة</div>
+      <div class="stat-val">${fmt(totInvested)} <small style="font-size:0.75rem;">ر.س</small></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">3. ربح/خسارة السعر (غير محقق)</div>
+      <div class="stat-val ${signClass(totPricePnL)}">${fmt(totPricePnL)} <small style="font-size:0.75rem;">ر.س</small></div>
+      <div class="stat-sub ${signClass(totPricePnL)}">(${fmt(pricePct)}%)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">4. مجموع الربح/خسارة مع التوزيع</div>
+      <div class="stat-val ${signClass(totAllPnL)}">${fmt(totAllPnL)} <small style="font-size:0.75rem;">ر.س</small></div>
+      <div class="stat-sub ${signClass(totAllPnL)}">(${fmt(allPct)}%)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">5. التوزيعات من المبلغ المستثمر</div>
+      <div class="stat-val pos">${fmt(divFromInvestedPct)}%</div>
+      <div class="stat-sub pos">${fmt(totDiv)} ر.س</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">6. التوزيعات من القيمة الحالية</div>
+      <div class="stat-val pos">${fmt(divFromCurrentPct)}%</div>
+      <div class="stat-sub pos">${fmt(totDiv)} ر.س</div>
+    </div>
+  `;
+
+  renderHoldingsTable(holdings);
+  renderTransactionsTable();
+  renderDividendsTable();
+  renderCompareTable(holdings);
+  renderNotebookView();
+}
+
+function renderHoldingsTable(holdings) {
+  const el = document.getElementById('holdingsPanel');
+  if (!holdings.length) {
+    el.innerHTML = `
+      <div class="empty-box">
+        <h3>محفظتك نظيفة وفارغة مبدئياً</h3>
+        <p>لا توجد شركات مسجلة حالياً. ابدأ بإضافة أول عملية شراء أو ارفع صورة من الدفتر.</p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+          <button class="primary" onclick="openTxModal()">+ إضافة عملية شراء/بيع شركة</button>
+          <button onclick="switchView('notebook')">📷 المراجعة بالصور</button>
+        </div>
+      </div>`;
+    return;
+  }
+  el.innerHTML = `
+    <div class="panel-head">
+      <span class="panel-title">الشركات المملوكة في المحفظة</span>
+      <span style="font-size:0.8rem;color:var(--muted);">اضغط على اسم الشركة لعرض التفاصيل والتواريخ</span>
+    </div>
+    <div class="table-wrap">
+      <table class="striped-table">
+        <thead>
+          <tr>
+            <th>الشركة / الرمز</th>
+            <th>عدد الأسهم</th>
+            <th>متوسط التكلفة</th>
+            <th>المبلغ المستثمر</th>
+            <th>تعديل السعر الحالي</th>
+            <th>القيمة الحالية</th>
+            <th>ربح/خسارة السعر</th>
+            <th>مجموع الربح/الخسارة مع التوزيعات</th>
+            <th>نسب التوزيعات من المبلغ المستثمر و الحالي</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${holdings.map(h => `
+            <tr>
+              <td>
+                <span class="company-link" onclick="openDetailModal('${h.key}')">${h.name}</span>
+                ${h.symbol ? ` <span style="color:var(--muted);font-size:0.78rem;">/ ${h.symbol}</span>` : ''}
+              </td>
+              <td>${fmtInt(h.shares)}</td>
+              <td>${fmt(h.avgCost)}</td>
+              <td>${fmt(h.invested)}</td>
+              <td>
+                <input class="price-input" type="number" step="any" value="${h.curPrice}"
+                  onchange="updateCurrentPrice('${h.key}', this.value)">
+              </td>
+              <td><strong>${fmt(h.currentValue)}</strong></td>
+              <td class="${signClass(h.pricePnL)}"><strong>${fmt(h.pricePnL)}</strong> (${fmt(h.pricePnLPct)}%)</td>
+              <td class="${signClass(h.totalPnL)}"><strong>${fmt(h.totalPnL)}</strong> (${fmt(h.totalPnLPct)}%)</td>
+              <td class="pos"><strong>${fmt(h.divYieldInvested)}%</strong> / <strong>${fmt(h.divYieldCurrent)}%</strong></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function renderTransactionsTable() {
+  const el = document.getElementById('transactionsPanel');
+  const list = [...state.transactions].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-box"><h3>لا توجد عمليات مسجلة</h3><button class="primary" onclick="openTxModal()">+ إضافة عملية شراء/بيع شركة</button></div>`;
+    return;
+  }
+  el.innerHTML = `
+    <div class="panel-head">
+      <span class="panel-title">سجل العمليات</span>
+      <button class="primary small" onclick="openTxModal()">+ عملية جديدة</button>
+    </div>
+    <div class="table-wrap">
+      <table class="striped-table">
+        <thead>
+          <tr>
+            <th>التاريخ</th>
+            <th>الشركة / الرمز</th>
+            <th>النوع</th>
+            <th>عدد الأسهم</th>
+            <th>سعر السهم</th>
+            <th>الإجمالي</th>
+            <th>صورة الدفتر</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map(tx => `
+            <tr>
+              <td>${tx.date || '-'}</td>
+              <td><strong>${tx.name}</strong>${tx.symbol ? ` / ${tx.symbol}` : ''}</td>
+              <td class="${tx.type === 'buy' ? 'pos' : 'neg'}"><strong>${tx.type === 'buy' ? 'شراء' : 'بيع'}</strong></td>
+              <td>${fmtInt(tx.shares)}</td>
+              <td>${fmt(tx.price)}</td>
+              <td>${fmt(tx.shares * tx.price)}</td>
+              <td>${tx.photoId ? '<span class="pos">مرفقة</span>' : '-'}</td>
+              <td>
+                <button class="small" onclick="openTxModal('${tx.id}')">تعديل</button>
+                <button class="small danger" onclick="deleteTx('${tx.id}')">حذف</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function renderDividendsTable() {
+  const el = document.getElementById('dividendsPanel');
+  const list = [...state.dividends].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-box"><h3>لا توجد توزيعات نقدية مسجلة</h3><button class="primary" onclick="openDivModal()">+ إضافة توزيعة نقدية</button></div>`;
+    return;
+  }
+  el.innerHTML = `
+    <div class="panel-head">
+      <span class="panel-title">التوزيعات النقدية</span>
+      <button class="primary small" onclick="openDivModal()">+ توزيعة جديدة</button>
+    </div>
+    <div class="table-wrap">
+      <table class="striped-table">
+        <thead>
+          <tr>
+            <th>تاريخ التوزيع</th>
+            <th>الشركة / الرمز</th>
+            <th>المبلغ المستلم</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map(dv => `
+            <tr>
+              <td>${dv.date || '-'}</td>
+              <td><strong>${dv.name}</strong>${dv.symbol ? ` / ${dv.symbol}` : ''}</td>
+              <td class="pos"><strong>${fmt(dv.amount)} ر.س</strong></td>
+              <td>
+                <button class="small" onclick="openDivModal('${dv.id}')">تعديل</button>
+                <button class="small danger" onclick="deleteDiv('${dv.id}')">حذف</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function renderCompareTable(holdings) {
+  const el = document.getElementById('comparePanel');
+  if (holdings.length < 2) {
+    el.innerHTML = `<div class="empty-box"><h3>مقارنة الشركات</h3><p>أضف شركتين على الأقل لعرض المقارنة بينها.</p></div>`;
+    return;
+  }
+  el.innerHTML = `
+    <div class="panel-head"><span class="panel-title">مقارنة الشركات</span></div>
+    <div class="table-wrap">
+      <table class="striped-table">
+        <thead>
+          <tr>
+            <th>الشركة / الرمز</th>
+            <th>المبلغ المستثمر</th>
+            <th>القيمة الحالية</th>
+            <th>ربح/خسارة السعر</th>
+            <th>التوزيعات النقدية</th>
+            <th>العائد الكلي مع التوزيعات</th>
+            <th>نسبة العائد الكلي</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${holdings.map(h => `
+            <tr>
+              <td><strong>${h.name}</strong>${h.symbol ? ` / ${h.symbol}` : ''}</td>
+              <td>${fmt(h.invested)}</td>
+              <td>${fmt(h.currentValue)}</td>
+              <td class="${signClass(h.pricePnL)}">${fmt(h.pricePnL)} (${fmt(h.pricePnLPct)}%)</td>
+              <td class="pos">${fmt(h.totalDiv)}</td>
+              <td class="${signClass(h.totalPnL)}"><strong>${fmt(h.totalPnL)}</strong></td>
+              <td class="${signClass(h.totalPnLPct)}"><strong>${fmt(h.totalPnLPct)}%</strong></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function renderNotebookView() {
+  const el = document.getElementById('notebookPanel');
+  const photos = [...state.notebookPhotos].reverse();
+  el.innerHTML = `
+    <div class="panel-head">
+      <span class="panel-title">المراجعة بالصور (صور الدفتر)</span>
+      <label style="margin:0;cursor:pointer;">
+        <span class="primary small" style="display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:8px;">+ إضافة صور من الدفتر</span>
+        <input type="file" accept="image/*" multiple capture="environment" style="display:none;" onchange="handleNotebookUpload(this.files)">
+      </label>
+    </div>
+    ${!photos.length
+      ? `<div class="empty-box"><h3>لا توجد صور من الدفتر بعد</h3><p>ارفع صور صفحات الدفتر لمراجعة الصفقات والتوزيعات وإدخالها بسهولة.</p></div>`
+      : `<div class="notebook-grid striped-list">
+          ${photos.map(p => `
+            <div class="notebook-card striped-item">
+              <img src="${p.dataUrl}" alt="${p.label || 'صورة الدفتر'}">
+              <div class="notebook-meta">
+                <div><strong>${p.label || 'صفحة دفتر'}</strong></div>
+                <div style="color:var(--muted);margin-top:3px;">${p.date || ''}</div>
+                <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="small primary" onclick="openTxModal()">+ تفريغ عملية</button>
+                  <button class="small danger" onclick="deletePhoto('${p.id}')">حذف</button>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>`
+    }
+  `;
+}
+
+function handleNotebookUpload(files) {
+  if (!files || !files.length) return;
+  pushHistory();
+  Array.from(files).forEach((file, idx) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.notebookPhotos.push({
+        id: 'ph_' + Date.now() + '_' + idx,
+        label: file.name || 'صورة دفتر',
+        date: new Date().toISOString().slice(0, 10),
+        dataUrl: reader.result
+      });
+      persistState();
+      renderAll();
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function deletePhoto(id) {
+  if (!confirm('هل أنت متأكد من حذف هذه الصورة من الدفتر؟')) return;
+  pushHistory();
+  state.notebookPhotos = state.notebookPhotos.filter(p => p.id !== id);
+  persistState();
+  renderAll();
+}
+
+function openDetailModal(key) {
+  const h = computeHoldings().find(x => x.key === key);
+  if (!h) return;
+  activeDetailKey = key;
+  document.getElementById('detailTitle').textContent = `تفاصيل الشركة: ${h.name} ${h.symbol ? '/ ' + h.symbol : ''}`;
+
+  const txSorted = [...h.txList].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const divSorted = [...h.divList].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+  document.getElementById('detailBody').innerHTML = `
+    <div class="detail-metrics striped-list">
+      <div class="metric-box striped-item"><div class="m-lbl">عدد الأسهم</div><div class="m-val">${fmtInt(h.shares)}</div></div>
+      <div class="metric-box striped-item"><div class="m-lbl">متوسط التكلفة</div><div class="m-val">${fmt(h.avgCost)}</div></div>
+      <div class="metric-box striped-item"><div class="m-lbl">المبلغ المستثمر</div><div class="m-val">${fmt(h.invested)}</div></div>
+      <div class="metric-box striped-item">
+        <div class="m-lbl">تعديل السعر الحالي</div>
+        <div class="m-val" style="display:flex;gap:6px;align-items:center;">
+          <input id="detailPriceInp" type="number" step="any" value="${h.curPrice}" style="padding:5px 8px;">
+          <button class="primary small" onclick="updateCurrentPrice('${h.key}', document.getElementById('detailPriceInp').value)">تحديث</button>
+        </div>
+      </div>
+      <div class="metric-box striped-item"><div class="m-lbl">القيمة الحالية</div><div class="m-val">${fmt(h.currentValue)}</div></div>
+      <div class="metric-box striped-item"><div class="m-lbl">ربح/خسارة السعر</div><div class="m-val ${signClass(h.pricePnL)}">${fmt(h.pricePnL)} (${fmt(h.pricePnLPct)}%)</div></div>
+      <div class="metric-box striped-item"><div class="m-lbl">مجموع الربح/الخسارة مع التوزيعات</div><div class="m-val ${signClass(h.totalPnL)}">${fmt(h.totalPnL)} (${fmt(h.totalPnLPct)}%)</div></div>
+      <div class="metric-box striped-item"><div class="m-lbl">نسب التوزيعات (مستثمر / حالي)</div><div class="m-val pos">${fmt(h.divYieldInvested)}% / ${fmt(h.divYieldCurrent)}%</div></div>
+    </div>
+
+    <div class="section-sub">تواريخ عمليات الشراء والبيع (${txSorted.length})</div>
+    ${txSorted.length ? `
+      <div class="table-wrap">
+        <table class="striped-table" style="min-width:100%;">
+          <thead><tr><th>التاريخ</th><th>العملية</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
+          <tbody>
+            ${txSorted.map(t => `
+              <tr>
+                <td>${t.date || '-'}</td>
+                <td class="${t.type === 'buy' ? 'pos' : 'neg'}"><strong>${t.type === 'buy' ? 'شراء' : 'بيع'}</strong></td>
+                <td>${fmtInt(t.shares)}</td>
+                <td>${fmt(t.price)}</td>
+                <td>${fmt(t.shares * t.price)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    ` : '<p style="color:var(--muted);font-size:0.86rem;">لا توجد عمليات مسجلة.</p>'}
+
+    <div class="section-sub">تواريخ التوزيعات النقدية (${divSorted.length})</div>
+    ${divSorted.length ? `
+      <div class="table-wrap">
+        <table class="striped-table" style="min-width:100%;">
+          <thead><tr><th>تاريخ التوزيع</th><th>المبلغ المستلم</th></tr></thead>
+          <tbody>
+            ${divSorted.map(d => `
+              <tr>
+                <td>${d.date || '-'}</td>
+                <td class="pos"><strong>${fmt(d.amount)} ر.س</strong></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    ` : '<p style="color:var(--muted);font-size:0.86rem;">لا توجد توزيعات مسجلة لهذه الشركة.</p>'}
+  `;
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function openTxModal(id = null) {
+  const tx = id ? state.transactions.find(x => x.id === id) : null;
+  document.getElementById('txModalTitle').textContent = tx ? 'تعديل العملية' : 'إضافة عملية شراء / بيع شركة';
+  document.getElementById('txId').value = tx ? tx.id : '';
+  document.getElementById('txName').value = tx ? tx.name : '';
+  document.getElementById('txSymbol').value = tx ? tx.symbol : '';
+  document.getElementById('txType').value = tx ? tx.type : 'buy';
+  document.getElementById('txDate').value = tx ? tx.date : new Date().toISOString().slice(0, 10);
+  document.getElementById('txShares').value = tx ? tx.shares : '';
+  document.getElementById('txPrice').value = tx ? tx.price : '';
+  document.getElementById('txPhotoInput').value = '';
+  document.getElementById('txModal').classList.add('open');
+}
+
+function saveTx() {
+  const id = document.getElementById('txId').value;
+  const name = document.getElementById('txName').value.trim();
+  const symbol = document.getElementById('txSymbol').value.trim();
+  const type = document.getElementById('txType').value;
+  const date = document.getElementById('txDate').value;
+  const shares = parseFloat(document.getElementById('txShares').value);
+  const price = parseFloat(document.getElementById('txPrice').value);
+  const fileInput = document.getElementById('txPhotoInput');
+
+  if (!name || isNaN(shares) || shares <= 0 || isNaN(price) || price < 0) {
+    alert('يرجى إدخال اسم الشركة وعدد الأسهم وسعر السهم بشكل صحيح.');
+    return;
+  }
+
+  const commitTx = (photoId = null) => {
+    pushHistory();
+    if (id) {
+      const idx = state.transactions.findIndex(x => x.id === id);
+      if (idx > -1) {
+        state.transactions[idx] = {
+          ...state.transactions[idx],
+          name, symbol, type, date, shares, price,
+          photoId: photoId || state.transactions[idx].photoId || null
+        };
+      }
+    } else {
+      state.transactions.push({
+        id: 'tx_' + Date.now(),
+        name, symbol, type, date, shares, price,
+        photoId
+      });
+    }
+    closeModal('txModal');
+    persistState();
+    renderAll();
+  };
+
+  if (fileInput && fileInput.files && fileInput.files[0]) {
+    const file = fileInput.files[0];
+    const reader = new FileReader();
+    reader.onload = () => {
+      const photoId = 'ph_' + Date.now();
+      state.notebookPhotos.push({
+        id: photoId,
+        label: name + (date ? ' (' + date + ')' : ''),
+        date: date || new Date().toISOString().slice(0, 10),
+        dataUrl: reader.result
+      });
+      commitTx(photoId);
+    };
+    reader.readAsDataURL(file);
+  } else {
+    commitTx(null);
+  }
+}
+
+function deleteTx(id) {
+  if (!confirm('هل أنت متأكد من حذف هذه العملية؟')) return;
+  pushHistory();
+  state.transactions = state.transactions.filter(x => x.id !== id);
+  persistState();
+  renderAll();
+}
+
+function openDivModal(id = null) {
+  const dv = id ? state.dividends.find(x => x.id === id) : null;
+  document.getElementById('divModalTitle').textContent = dv ? 'تعديل التوزيعة النقدية' : 'إضافة توزيعة نقدية';
+  document.getElementById('divId').value = dv ? dv.id : '';
+  document.getElementById('divName').value = dv ? dv.name : '';
+  document.getElementById('divSymbol').value = dv ? dv.symbol : '';
+  document.getElementById('divDate').value = dv ? dv.date : new Date().toISOString().slice(0, 10);
+  document.getElementById('divAmount').value = dv ? dv.amount : '';
+  document.getElementById('divModal').classList.add('open');
+}
+
+function saveDiv() {
+  const id = document.getElementById('divId').value;
+  const name = document.getElementById('divName').value.trim();
+  const symbol = document.getElementById('divSymbol').value.trim();
+  const date = document.getElementById('divDate').value;
+  const amount = parseFloat(document.getElementById('divAmount').value);
+
+  if (!name || isNaN(amount) || amount < 0) {
+    alert('يرجى إدخال اسم الشركة ومبلغ التوزيعة بشكل صحيح.');
+    return;
+  }
+  pushHistory();
+  if (id) {
+    const idx = state.dividends.findIndex(x => x.id === id);
+    if (idx > -1) state.dividends[idx] = { id, name, symbol, date, amount };
+  } else {
+    state.dividends.push({ id: 'dv_' + Date.now(), name, symbol, date, amount });
+  }
+  closeModal('divModal');
+  persistState();
+  renderAll();
+}
+
+function deleteDiv(id) {
+  if (!confirm('هل أنت متأكد من حذف هذه التوزيعة؟')) return;
+  pushHistory();
+  state.dividends = state.dividends.filter(x => x.id !== id);
+  persistState();
+  renderAll();
+}
+
+function openBackupModal() {
+  const exportObj = {
+    transactions: state.transactions,
+    dividends: state.dividends,
+    currentPrices: state.currentPrices,
+    dark: state.dark
+  };
+  document.getElementById('jsonArea').value = JSON.stringify(exportObj, null, 2);
+  document.getElementById('backupModal').classList.add('open');
+}
+
+function downloadJSON() {
+  const exportObj = {
+    transactions: state.transactions,
+    dividends: state.dividends,
+    currentPrices: state.currentPrices,
+    dark: state.dark
+  };
+  const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'tadawul-portfolio-backup.json';
+  a.click();
+}
+
+function copyJSON() {
+  const area = document.getElementById('jsonArea');
+  area.select();
+  navigator.clipboard?.writeText(area.value);
+  showToast('📋 تم نسخ كود البيانات');
+}
+
+function importJSON() {
+  try {
+    const parsed = JSON.parse(document.getElementById('jsonArea').value);
+    pushHistory();
+    state = {
+      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+      dividends: Array.isArray(parsed.dividends) ? parsed.dividends : [],
+      currentPrices: parsed.currentPrices && typeof parsed.currentPrices === 'object' ? parsed.currentPrices : {},
+      notebookPhotos: state.notebookPhotos,
+      dark: !!parsed.dark
+    };
+    applyTheme();
+    persistState();
+    renderAll();
+    closeModal('backupModal');
+    showToast('✓ تمت استعادة البيانات بنجاح');
+  } catch (e) {
+    alert('كود JSON غير صالح، تأكد من نسخه بالكامل.');
+  }
+}
+
+function resetPortfolio() {
+  if (!confirm('هل أنت متأكد من تصفير المحفظة وحذف جميع الشركات والعمليات؟')) return;
+  pushHistory();
+  state = { transactions: [], dividends: [], currentPrices: {}, notebookPhotos: [], dark: state.dark };
+  persistState();
+  renderAll();
+  closeModal('backupModal');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  if (id === 'detailModal') activeDetailKey = null;
+}
+
+loadState();
+renderAll();
+cloudLoad();
+</script>
+</body>
+</html>
