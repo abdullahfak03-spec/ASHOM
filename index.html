@@ -1,1783 +1,2303 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="light">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>محفظتي - إدارة استثمارات تداول</title>
-<style>
-  :root {
-    --bg: #f1f5f9;
-    --card: #ffffff;
-    --text: #0f172a;
-    --muted: #475569;
-    --border: #94a3b8;
-    --thead: #cbd5e1;
-    --row-even: #ffffff;
-    --row-odd: #e2e8f0;
-    --primary: #0284c7;
-    --primary-text: #ffffff;
-    --green: #15803d;
-    --red: #b91c1c;
-    --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
-    --gold: #b45309;
-    --solid: #ffffff;
-  }
-  body.dark {
-    --bg: #0a1230;
-    --card: rgba(22, 32, 74, 0.62);
-    --text: #f1f5ff;
-    --muted: #9db0d8;
-    --border: rgba(96, 140, 255, 0.38);
-    --thead: rgba(30, 45, 100, 0.78);
-    --row-even: rgba(14, 22, 56, 0.6);
-    --row-odd: rgba(28, 42, 92, 0.55);
-    --primary: #38bdf8;
-    --primary-text: #06122b;
-    --green: #2de08a;
-    --red: #ff6b7a;
-    --gold: #facc15;
-    --solid: #0f1a3d;
-    --shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
-  }
-  * {
-    box-sizing: border-box;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
-  }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    transition: background 0.2s, color 0.2s;
-    padding-bottom: 48px;
-  }
-  header {
-    background: var(--card);
-    border-bottom: 2px solid var(--border);
-    padding: 12px 16px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-    justify-content: space-between;
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    box-shadow: var(--shadow);
-  }
-  .brand {
-    font-size: 1.15rem;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    align-items: center;
-  }
-  button {
-    border: 1px solid var(--border);
-    background: var(--card);
-    color: var(--text);
-    padding: 8px 11px;
-    border-radius: 9px;
-    font-size: 0.85rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: 0.15s;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  button:hover {
-    filter: brightness(0.97);
-  }
-  button:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-  button.primary {
-    background: var(--primary);
-    color: var(--primary-text);
-    border-color: var(--primary);
-  }
-  button.active-nav {
-    background: var(--primary);
-    color: var(--primary-text);
-    border-color: var(--primary);
-  }
-  button.danger {
-    background: var(--red);
-    color: #ffffff;
-    border-color: var(--red);
-  }
-  button.small {
-    padding: 5px 9px;
-    font-size: 0.78rem;
-    border-radius: 7px;
-  }
-  .cloud-badge {
-    font-size: 0.78rem;
-    font-weight: 800;
-    padding: 6px 10px;
-    border-radius: 999px;
-    border: 1.5px solid var(--border);
-    cursor: pointer;
-    user-select: none;
-    color: var(--muted);
-  }
-  .cloud-badge.ok { color: var(--green); border-color: var(--green); }
-  .cloud-badge.err { color: var(--red); border-color: var(--red); }
-
-  .container {
-    max-width: 1320px;
-    margin: 16px auto;
-    padding: 0 14px;
-  }
-  .summary-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-  .stat-card {
-    background: var(--card);
-    border: 1.5px solid var(--border);
-    border-radius: 12px;
-    padding: 12px 14px;
-    box-shadow: var(--shadow);
-  }
-  .stat-label {
-    font-size: 0.79rem;
-    color: var(--muted);
-    margin-bottom: 6px;
-    font-weight: 700;
-    line-height: 1.35;
-  }
-  .stat-val {
-    font-size: 1.15rem;
-    font-weight: 800;
-  }
-  .stat-sub {
-    font-size: 0.82rem;
-    font-weight: 700;
-    margin-top: 3px;
-  }
-  .pos { color: var(--green); }
-  .neg { color: var(--red); }
-
-  .panel {
-    background: var(--card);
-    border: 1.5px solid var(--border);
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: var(--shadow);
-    margin-bottom: 16px;
-  }
-  .panel-head {
-    padding: 12px 16px;
-    border-bottom: 1.5px solid var(--border);
-    background: var(--thead);
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-  }
-  .panel-title {
-    font-weight: 800;
-    font-size: 1rem;
-  }
-  .table-wrap {
-    width: 100%;
-    overflow-x: auto;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    min-width: 960px;
-  }
-  th {
-    background: var(--thead);
-    color: var(--text);
-    text-align: right;
-    padding: 11px 10px;
-    font-size: 0.8rem;
-    font-weight: 800;
-    border: 1px solid var(--border);
-    white-space: nowrap;
-  }
-  td {
-    padding: 10px 10px;
-    font-size: 0.85rem;
-    border: 1px solid var(--border);
-    white-space: nowrap;
-  }
-
-  /* نظام التسطير بألوان مختلفة */
-  .striped-table tbody tr:nth-child(odd) {
-    background-color: var(--row-even);
-  }
-  .striped-table tbody tr:nth-child(even) {
-    background-color: var(--row-odd);
-  }
-  .striped-list > .striped-item:nth-child(odd) {
-    background-color: var(--row-even);
-  }
-  .striped-list > .striped-item:nth-child(even) {
-    background-color: var(--row-odd);
-  }
-
-  .company-link {
-    color: var(--primary);
-    font-weight: 800;
-    cursor: pointer;
-    text-decoration: underline;
-  }
-  .price-input {
-    width: 92px;
-    padding: 5px 7px;
-    border-radius: 7px;
-    border: 1.5px solid var(--border);
-    background: var(--card);
-    color: var(--text);
-    font-weight: 700;
-    text-align: center;
-  }
-  .empty-box {
-    padding: 36px 20px;
-    text-align: center;
-    color: var(--muted);
-    background: var(--row-even);
-  }
-  .empty-box h3 {
-    color: var(--text);
-    margin: 0 0 8px;
-  }
-
-  /* صور الدفتر */
-  .notebook-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 12px;
-    padding: 14px;
-  }
-  .notebook-card {
-    border: 1.5px solid var(--border);
-    border-radius: 10px;
-    overflow: hidden;
-    box-shadow: var(--shadow);
-  }
-  .notebook-card img {
-    width: 100%;
-    height: 170px;
-    object-fit: cover;
-    display: block;
-    background: var(--bg);
-  }
-  .notebook-meta {
-    padding: 10px;
-    font-size: 0.82rem;
-  }
-
-  /* Modal */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.65);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 14px;
-    z-index: 60;
-  }
-  .modal-backdrop.open {
-    display: flex;
-  }
-  .modal {
-    background: var(--solid);
-    color: var(--text);
-    border: 1.5px solid var(--border);
-    border-radius: 14px;
-    width: 100%;
-    max-width: 820px;
-    max-height: 90vh;
-    overflow-y: auto;
-    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
-  }
-  .modal-header {
-    padding: 13px 16px;
-    border-bottom: 1.5px solid var(--border);
-    background: var(--thead);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    position: sticky;
-    top: 0;
-    z-index: 5;
-  }
-  .modal-body {
-    padding: 16px;
-  }
-  .form-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 12px;
-  }
-  label {
-    display: block;
-    font-size: 0.82rem;
-    font-weight: 700;
-    margin-bottom: 5px;
-    color: var(--muted);
-  }
-  input, select, textarea {
-    width: 100%;
-    padding: 8px 10px;
-    border-radius: 8px;
-    border: 1.5px solid var(--border);
-    background: var(--card);
-    color: var(--text);
-    font-size: 0.9rem;
-  }
-  .detail-metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-  .metric-box {
-    border: 1.5px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 12px;
-  }
-  .metric-box .m-lbl {
-    font-size: 0.77rem;
-    color: var(--muted);
-    font-weight: 700;
-  }
-  .metric-box .m-val {
-    font-size: 0.98rem;
-    font-weight: 800;
-    margin-top: 4px;
-  }
-  .section-sub {
-    font-weight: 800;
-    margin: 14px 0 8px;
-    font-size: 0.95rem;
-  }
-  .toast {
-    position: fixed;
-    bottom: 18px;
-    left: 18px;
-    background: #0f172a;
-    color: #ffffff;
-    padding: 10px 16px;
-    border-radius: 10px;
-    font-size: 0.85rem;
-    font-weight: 700;
-    opacity: 0;
-    pointer-events: none;
-    transition: 0.25s;
-    z-index: 95;
-  }
-  .toast.show {
-    opacity: 1;
-  }
-
-  /* ===== المظهر الجديد للصفحة الرئيسية ===== */
-  body.dark {
-    background:
-      radial-gradient(1100px 560px at 85% -8%, #1f3380 0%, transparent 62%),
-      radial-gradient(900px 520px at 5% 105%, #17265f 0%, transparent 58%),
-      #0a1230;
-    background-attachment: fixed;
-  }
-  header {
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    align-items: flex-start;
-    gap: 14px;
-  }
-  .brand-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .brand-icon {
-    width: 46px; height: 46px; border-radius: 13px;
-    background: linear-gradient(135deg, #22c55e, #0ea5e9);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 1.5rem;
-    box-shadow: 0 0 18px rgba(34, 197, 94, 0.45);
-  }
-  .brand-title { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
-  .brand-sub { font-size: 0.8rem; color: var(--muted); margin-top: 3px; font-weight: 700; }
-  .cloud-badge.ok { background: rgba(45, 224, 138, 0.14); }
-  .cloud-badge.err { background: rgba(255, 107, 122, 0.12); }
-
-  button { border-radius: 12px; padding: 9px 13px; }
-  button.active-nav {
-    background: linear-gradient(135deg, #22c55e, #16a34a);
-    color: #ffffff;
-    border-color: #22c55e;
-    box-shadow: 0 0 14px rgba(34, 197, 94, 0.45);
-  }
-  .btn-add {
-    border-color: rgba(129, 140, 248, 0.7);
-    background: rgba(79, 70, 229, 0.22);
-  }
-  .btn-green {
-    background: linear-gradient(135deg, #22c55e, #16a34a);
-    color: #ffffff;
-    border-color: #22c55e;
-    box-shadow: 0 0 16px rgba(34, 197, 94, 0.4);
-    font-size: 0.9rem;
-    padding: 10px 16px;
-  }
-  #themeBtn { background: #0f1a3d; color: #ffffff; border-color: #0f1a3d; }
-  body.dark #themeBtn { background: #facc15; color: #3b2a00; border-color: #facc15; }
-
-  .stat-card {
-    border-radius: 16px;
-    padding: 16px 18px;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-  }
-  .stat-label { font-size: 0.85rem; }
-  .stat-val { font-size: 1.65rem; letter-spacing: 0.2px; }
-  .stat-val small { color: var(--muted); font-weight: 700; }
-  .stat-sub { font-size: 0.85rem; }
-  .stat-sub.muted { color: var(--muted); font-weight: 600; }
-  .gold { color: var(--gold); }
-  .panel { border-radius: 16px; }
-  .panel-hint { font-size: 0.8rem; color: var(--muted); margin-top: 4px; font-weight: 600; }
-  .empty-box { background: transparent; padding: 44px 20px; }
-  .empty-box h3 { font-size: 1.05rem; }
-  .empty-box .btn-green { margin-top: 12px; }
-
-  @media (max-width: 700px) {
-    header { position: static; }
-    .brand-title { font-size: 1.3rem; }
-    .stat-val { font-size: 1.35rem; }
-  }
-</style>
-</head>
-<body>
-
-<header>
-  <div class="brand-wrap">
-    <div class="brand-icon">📈</div>
-    <div>
-      <div class="brand-title">محفظتي</div>
-      <div class="brand-sub">إدارة استثمارات تداول السعودي</div>
-    </div>
-    <span class="cloud-badge" id="cloudBadge" onclick="cloudRetry()" title="اضغط لإعادة المحاولة">☁ جارٍ الاتصال...</span>
-  </div>
-  <div class="toolbar">
-    <button class="nav-btn active-nav" data-view="dashboard" onclick="switchView('dashboard')">📊 لوح التحكم</button>
-    <button class="btn-add" onclick="openTxModal()"><span style="color:#818cf8;font-weight:900;">+</span> إضافة عملية شراء/بيع شركة</button>
-    <button class="nav-btn" data-view="transactions" onclick="switchView('transactions')">📒 سجل العمليات (<span id="countTx">0</span>)</button>
-    <button class="nav-btn" data-view="dividends" onclick="switchView('dividends')">💰 التوزيعات النقدية (<span id="countDiv">0</span>)</button>
-    <button class="nav-btn" data-view="compare" onclick="switchView('compare')">⚖️ مقارنة الشركات</button>
-    <button class="nav-btn" data-view="notebook" onclick="switchView('notebook')">🖼️ المراجعة بالصور (<span id="countPhotos">0</span>)</button>
-    <button id="undoBtn" onclick="undo()" title="تراجع">↶ تراجع (0)</button>
-    <button id="redoBtn" onclick="redo()" title="إعادة">↷ إعادة (0)</button>
-    <button onclick="openBackupModal()">💾 النسخ الاحتياطي</button>
-    <button onclick="toggleTheme()" id="themeBtn">☀️ الوضع النهاري</button>
-  </div>
-</header>
-
-<div class="container">
-  <!-- لوح التحكم (البطاقات الست + جدول الشركات المملوكة) -->
-  <div id="view-dashboard">
-    <div class="summary-grid" id="summaryGrid"></div>
-    <div class="panel" id="holdingsPanel"></div>
-  </div>
-
-  <!-- سجل العمليات -->
-  <div id="view-transactions" style="display:none;">
-    <div class="panel" id="transactionsPanel"></div>
-  </div>
-
-  <!-- التوزيعات النقدية -->
-  <div id="view-dividends" style="display:none;">
-    <div class="panel" id="dividendsPanel"></div>
-  </div>
-
-  <!-- مقارنة الشركات -->
-  <div id="view-compare" style="display:none;">
-    <div class="panel" id="comparePanel"></div>
-  </div>
-
-  <!-- المراجعة بالصور (صور الدفتر) -->
-  <div id="view-notebook" style="display:none;">
-    <div class="panel" id="notebookPanel"></div>
-  </div>
-</div>
-
-<!-- نافذة إضافة / تعديل عملية شراء أو بيع -->
-<div class="modal-backdrop" id="txModal">
-  <div class="modal" style="max-width:560px;">
-    <div class="modal-header">
-      <strong id="txModalTitle">إضافة عملية شراء / بيع شركة</strong>
-      <button class="small" onclick="closeModal('txModal')">✕</button>
-    </div>
-    <div class="modal-body">
-      <input type="hidden" id="txId">
-      <div class="form-grid">
-        <div>
-          <label>اسم الشركة</label>
-          <input type="text" id="txName" placeholder="مثال: سابك" list="companyNamesList">
-          <datalist id="companyNamesList"></datalist>
-        </div>
-        <div>
-          <label>رمز الشركة</label>
-          <input type="text" id="txSymbol" placeholder="مثال: 2010">
-        </div>
-        <div>
-          <label>نوع العملية</label>
-          <select id="txType">
-            <option value="buy">شراء</option>
-            <option value="sell">بيع</option>
-          </select>
-        </div>
-        <div>
-          <label>تاريخ العملية</label>
-          <input type="date" id="txDate">
-        </div>
-        <div>
-          <label>عدد الأسهم</label>
-          <input type="number" id="txShares" step="any" min="0.0001" placeholder="0">
-        </div>
-        <div>
-          <label>سعر السهم (ريال)</label>
-          <input type="number" id="txPrice" step="any" min="0" placeholder="0.00">
-        </div>
-      </div>
-      <div style="margin-top:12px;">
-        <label>إرفاق صورة من الدفتر (اختياري)</label>
-        <input type="file" id="txPhotoInput" accept="image/*" capture="environment">
-      </div>
-      <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
-        <button onclick="closeModal('txModal')">إلغاء</button>
-        <button class="primary" onclick="saveTx()">حفظ العملية</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- نافذة إضافة / تعديل توزيعة نقدية -->
-<div class="modal-backdrop" id="divModal">
-  <div class="modal" style="max-width:520px;">
-    <div class="modal-header">
-      <strong id="divModalTitle">إضافة توزيعة نقدية</strong>
-      <button class="small" onclick="closeModal('divModal')">✕</button>
-    </div>
-    <div class="modal-body">
-      <input type="hidden" id="divId">
-      <div class="form-grid">
-        <div>
-          <label>اسم الشركة</label>
-          <input type="text" id="divName" placeholder="مثال: سابك" list="companyNamesList">
-        </div>
-        <div>
-          <label>رمز الشركة</label>
-          <input type="text" id="divSymbol" placeholder="مثال: 2010">
-        </div>
-        <div>
-          <label>تاريخ التوزيع</label>
-          <input type="date" id="divDate">
-        </div>
-        <div>
-          <label>مبلغ التوزيعة النقدية (ريال)</label>
-          <input type="number" id="divAmount" step="any" min="0" placeholder="0.00">
-        </div>
-      </div>
-      <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
-        <button onclick="closeModal('divModal')">إلغاء</button>
-        <button class="primary" onclick="saveDiv()">حفظ التوزيعة</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- نافذة تفاصيل الشركة -->
-<div class="modal-backdrop" id="detailModal">
-  <div class="modal">
-    <div class="modal-header">
-      <strong id="detailTitle">تفاصيل الشركة</strong>
-      <button class="small" onclick="closeModal('detailModal')">✕</button>
-    </div>
-    <div class="modal-body" id="detailBody"></div>
-  </div>
-</div>
-
-<!-- نافذة النسخ الاحتياطي -->
-<div class="modal-backdrop" id="backupModal">
-  <div class="modal" style="max-width:580px;">
-    <div class="modal-header">
-      <strong>النسخ الاحتياطي واستعادة البيانات (JSON)</strong>
-      <button class="small" onclick="closeModal('backupModal')">✕</button>
-    </div>
-    <div class="modal-body">
-      <p style="font-size:0.85rem;color:var(--muted);margin-top:0;">
-        يتم الحفظ تلقائياً في المتصفح وفي السحابة (Supabase) مع تحديث لحظي بين الأجهزة. يمكنك تحميل ملف JSON أو نسخ/لصق الكود عند الحاجة.
-      </p>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-        <button class="primary" onclick="downloadJSON()">⬇ تحميل ملف JSON</button>
-        <button onclick="copyJSON()">📋 نسخ الكود</button>
-        <button class="danger" onclick="resetPortfolio()">🗑 تصفير المحفظة</button>
-      </div>
-      <label>كود البيانات (JSON):</label>
-      <textarea id="jsonArea" rows="7" dir="ltr" style="font-family:monospace;font-size:0.78rem;"></textarea>
-      <div style="margin-top:10px;display:flex;justify-content:flex-end;gap:8px;">
-        <button onclick="closeModal('backupModal')">إغلاق</button>
-        <button class="primary" onclick="importJSON()">استيراد وحفظ الكود</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="toast" id="toast">تم الحفظ تلقائياً</div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>
-const STORAGE_KEY = 'tadawul_portfolio_v2_clean';
-const DIRTY_KEY = 'tadawul_portfolio_dirty';
-
-/* ===== إعدادات Supabase ===== */
-const SB_URL = 'https://voeouyqlcumsodbmfnkp.supabase.co';
-const SB_KEY = 'sb_publishable_ZsqlZWK73k2f_HqBfWxI3g_ULZC-R5P';
-
-let state = {
-  transactions: [],
-  dividends: [],
-  currentPrices: {},
-  notebookPhotos: [],
-  dark: true
-};
-let historyStack = [];
-let redoStack = [];
-let activeView = 'dashboard';
-let activeDetailKey = null;
-
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(t._timer);
-  t._timer = setTimeout(() => t.classList.remove('show'), 2200);
-}
-
-function loadState() {
-  let raw = null;
-  try {
-    if (location.hash && location.hash.startsWith('#data=')) {
-      raw = decodeURIComponent(escape(atob(location.hash.slice(6))));
-    }
-  } catch (e) {}
-  if (!raw) {
-    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) {}
-  }
-  if (!raw) {
-    try { raw = sessionStorage.getItem(STORAGE_KEY); } catch (e) {}
-  }
-  if (!raw && window.name && window.name.startsWith('PORTFOLIO_V2:')) {
-    raw = window.name.slice(13);
-  }
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw);
-      state = {
-        transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-        dividends: Array.isArray(parsed.dividends) ? parsed.dividends : [],
-        currentPrices: parsed.currentPrices && typeof parsed.currentPrices === 'object' ? parsed.currentPrices : {},
-        notebookPhotos: Array.isArray(parsed.notebookPhotos) ? parsed.notebookPhotos : [],
-        dark: !!parsed.dark
-      };
-    } catch (e) {}
-  }
-  applyTheme();
-}
-
-/* حفظ محلي فقط (بدون مزامنة سحابية) */
-function saveLocal() {
-  const raw = JSON.stringify(state);
-  try { localStorage.setItem(STORAGE_KEY, raw); } catch (e) {}
-  try { sessionStorage.setItem(STORAGE_KEY, raw); } catch (e) {}
-  try { window.name = 'PORTFOLIO_V2:' + raw; } catch (e) {}
-  try {
-    const lightState = JSON.stringify({
-      transactions: state.transactions,
-      dividends: state.dividends,
-      currentPrices: state.currentPrices,
-      dark: state.dark
-    });
-    const encoded = btoa(unescape(encodeURIComponent(lightState)));
-    if (encoded.length < 32000) {
-      history.replaceState(null, '', '#data=' + encoded);
-    }
-  } catch (e) {}
-}
-
-function persistState(silent = false) {
-  saveLocal();
-  try { localStorage.setItem(DIRTY_KEY, '1'); } catch (e) {}
-  scheduleCloudSave(600);
-  updateUndoRedoButtons();
-  if (!silent) showToast('✓ تم الحفظ تلقائياً');
-}
-
-function pushHistory() {
-  historyStack.push(JSON.stringify(state));
-  if (historyStack.length > 40) historyStack.shift();
-  redoStack = [];
-  updateUndoRedoButtons();
-}
-
-function undo() {
-  if (!historyStack.length) return;
-  redoStack.push(JSON.stringify(state));
-  state = JSON.parse(historyStack.pop());
-  applyTheme();
-  persistState(true);
-  renderAll();
-  showToast('↩ تم التراجع');
-}
-
-function redo() {
-  if (!redoStack.length) return;
-  historyStack.push(JSON.stringify(state));
-  state = JSON.parse(redoStack.pop());
-  applyTheme();
-  persistState(true);
-  renderAll();
-  showToast('↪ تمت الإعادة');
-}
-
-function updateUndoRedoButtons() {
-  const u = document.getElementById('undoBtn');
-  const r = document.getElementById('redoBtn');
-  u.disabled = historyStack.length === 0;
-  r.disabled = redoStack.length === 0;
-  u.textContent = '↶ تراجع (' + historyStack.length + ')';
-  r.textContent = '↷ إعادة (' + redoStack.length + ')';
-}
-
-function toggleTheme() {
-  state.dark = !state.dark;
-  applyTheme();
-  persistState(true);
-}
-
-function applyTheme() {
-  document.body.classList.toggle('dark', state.dark);
-  document.getElementById('themeBtn').textContent = state.dark ? '☀️ الوضع النهاري' : '🌙 الوضع الليلي';
-}
-
-/* ===== المزامنة اللحظية مع Supabase Realtime ===== */
-const ROW_ID = 'global_state';
-const DEVICE_ID = (function () {
-  try {
-    let d = localStorage.getItem('tadawul_device_id');
-    if (!d) {
-      d = 'dev_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-      localStorage.setItem('tadawul_device_id', d);
-    }
-    return d;
-  } catch (e) {
-    return 'dev_' + Math.random().toString(36).slice(2, 10);
-  }
-})();
-
-let sb = null;
-let rtChannel = null;
-let rtOk = false;
-let cloudReady = false;
-let cloudSaving = false;
-let cloudPending = false;
-let cloudTimer = null;
-let cloudRetryTimer = null;
-let photosTimer = null;
-let cloudPhotoIds = new Set();
-let lastRemoteStamp = '';
-let deferredRemote = null;
-
-function initClient() {
-  if (sb) return true;
-  if (!window.supabase || !window.supabase.createClient) return false;
-  sb = window.supabase.createClient(SB_URL, SB_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false }
-  });
-  return true;
-}
-
-function setCloudStatus(text, cls) {
-  const b = document.getElementById('cloudBadge');
-  b.textContent = text;
-  b.className = 'cloud-badge' + (cls ? ' ' + cls : '');
-}
-
-function isDirty() {
-  try { return localStorage.getItem(DIRTY_KEY) === '1'; } catch (e) { return false; }
-}
-function setDirty(v) {
-  try { if (v) localStorage.setItem(DIRTY_KEY, '1'); else localStorage.removeItem(DIRTY_KEY); } catch (e) {}
-}
-function hasPendingLocal() {
-  return cloudTimer !== null || cloudSaving || cloudPending;
-}
-function isSeed(remote) {
-  return !remote || !Array.isArray(remote.transactions);
-}
-function readyBadge() {
-  setCloudStatus(rtOk ? '⚡ محفوظ تلقائياً ✓' : 'محفوظ تلقائياً ✓', 'ok');
-}
-
-async function fetchRow() {
-  const { data, error } = await sb.from('realtime_sync_state')
-    .select('state_data,updated_at,device').eq('id', ROW_ID).maybeSingle();
-  if (error) throw error;
-  return data;
-}
-
-async function fetchPhotoMeta() {
-  const { data, error } = await sb.from('notebook_photos')
-    .select('id,label,photo_date').order('created_at', { ascending: true });
-  if (error) throw error;
-  return data || [];
-}
-
-async function fetchPhotoFull(ids) {
-  const out = [];
-  for (const id of ids) {
-    const { data, error } = await sb.from('notebook_photos')
-      .select('id,label,photo_date,data_url').eq('id', id).maybeSingle();
-    if (error) throw error;
-    if (data) out.push({ id: data.id, label: data.label || '', date: data.photo_date || '', dataUrl: data.data_url });
-  }
-  return out;
-}
-
-async function cloudLoad() {
-  setCloudStatus('☁ جارٍ الاتصال...', '');
-  if (!initClient()) {
-    cloudReady = false;
-    setCloudStatus('⚠ تعذر تحميل مكتبة Supabase (تحقق من الإنترنت)', 'err');
-    clearTimeout(cloudRetryTimer);
-    cloudRetryTimer = setTimeout(cloudLoad, 15000);
-    return;
-  }
-  try {
-    const row = await fetchRow();
-    const remote = row ? row.state_data : null;
-
-    const meta = await fetchPhotoMeta();
-    cloudPhotoIds = new Set(meta.map(m => m.id));
-    const localById = new Map(state.notebookPhotos.map(p => [p.id, p]));
-    const missing = meta.filter(m => !localById.has(m.id)).map(m => m.id);
-    const fetched = await fetchPhotoFull(missing);
-    const fetchedById = new Map(fetched.map(p => [p.id, p]));
-    const merged = [];
-    for (const m of meta) merged.push(localById.get(m.id) || fetchedById.get(m.id));
-    for (const p of state.notebookPhotos) if (!cloudPhotoIds.has(p.id)) merged.push(p);
-    const mergedClean = merged.filter(Boolean);
-
-    if (row && !isSeed(remote) && !isDirty()) {
-      state = {
-        transactions: Array.isArray(remote.transactions) ? remote.transactions : [],
-        dividends: Array.isArray(remote.dividends) ? remote.dividends : [],
-        currentPrices: remote.currentPrices && typeof remote.currentPrices === 'object' ? remote.currentPrices : {},
-        notebookPhotos: mergedClean,
-        dark: state.dark
-      };
-      lastRemoteStamp = row.updated_at || '';
-      historyStack = []; redoStack = [];
-      saveLocal();
-      renderAll();
-      updateUndoRedoButtons();
-      cloudReady = true;
-      if (mergedClean.length !== meta.length) scheduleCloudSave(300);
-    } else {
-      state.notebookPhotos = mergedClean;
-      saveLocal();
-      renderAll();
-      cloudReady = true;
-      if (stateHasData(state) || mergedClean.length || isDirty()) scheduleCloudSave(200);
-    }
-    subscribeRealtime();
-    if (!hasPendingLocal()) readyBadge();
-  } catch (e) {
-    cloudReady = false;
-    setCloudStatus('⚠ لا يوجد اتصال بالسحابة', 'err');
-    clearTimeout(cloudRetryTimer);
-    cloudRetryTimer = setTimeout(cloudLoad, 15000);
-  }
-}
-
-/* ---- الاشتراك في القناة اللحظية ---- */
-function subscribeRealtime() {
-  if (rtChannel || !sb) return;
-  rtChannel = sb.channel('portfolio-sync-' + DEVICE_ID)
-    .on('postgres_changes',
-      { event: '*', schema: 'public', table: 'realtime_sync_state', filter: 'id=eq.' + ROW_ID },
-      payload => {
-        const n = payload && payload.new;
-        if (n && n.device === DEVICE_ID) return; // صدى تعديلي أنا
-        pullRemote();
-      })
-    .on('postgres_changes',
-      { event: '*', schema: 'public', table: 'notebook_photos' },
-      () => schedulePhotosPull(600))
-    .subscribe(status => {
-      if (status === 'SUBSCRIBED') {
-        rtOk = true;
-        if (!hasPendingLocal()) readyBadge();
-        pullRemote();            // تعويض أي تحديث فاتنا أثناء الانقطاع
-        schedulePhotosPull(300);
-      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-        rtOk = false;
-        setCloudStatus('⚠ انقطع البث اللحظي (يعاد الاتصال تلقائياً)', 'err');
-      }
-    });
-}
-
-async function pullRemote() {
-  if (!cloudReady || !sb) return;
-  if (hasPendingLocal()) return;
-  try {
-    const row = await fetchRow();
-    if (!row) return;
-    if (row.device === DEVICE_ID) return;
-    if (row.updated_at && row.updated_at === lastRemoteStamp) return;
-    if (isSeed(row.state_data)) return;
-    lastRemoteStamp = row.updated_at || '';
-    applyRemote(row.state_data);
-  } catch (e) {}
-}
-
-function applyRemote(remote) {
-  if (hasPendingLocal()) return;
-  const f = document.activeElement;
-  if (f && f.classList && f.classList.contains('price-input')) {
-    deferredRemote = remote; // نؤجل حتى لا نقاطع المستخدم أثناء الكتابة
-    return;
-  }
-  state = {
-    transactions: Array.isArray(remote.transactions) ? remote.transactions : [],
-    dividends: Array.isArray(remote.dividends) ? remote.dividends : [],
-    currentPrices: remote.currentPrices && typeof remote.currentPrices === 'object' ? remote.currentPrices : {},
-    notebookPhotos: state.notebookPhotos,
-    dark: state.dark
-  };
-  historyStack = []; redoStack = [];
-  setDirty(false);
-  saveLocal();
-  renderAll();
-  updateUndoRedoButtons();
-  if (activeDetailKey) openDetailModal(activeDetailKey);
-  showToast('🔄 تم التحديث من جهاز آخر');
-}
-
-document.addEventListener('focusout', () => {
-  if (!deferredRemote) return;
-  const r = deferredRemote;
-  deferredRemote = null;
-  setTimeout(() => applyRemote(r), 80);
-});
-
-function schedulePhotosPull(delay) {
-  clearTimeout(photosTimer);
-  photosTimer = setTimeout(async () => {
-    if (hasPendingLocal()) { schedulePhotosPull(2000); return; }
-    try { await pullPhotos(); } catch (e) {}
-  }, delay || 600);
-}
-
-async function pullPhotos() {
-  if (!cloudReady || !sb) return;
-  const meta = await fetchPhotoMeta();
-  const cloudIds = new Set(meta.map(m => m.id));
-  const localIds = new Set(state.notebookPhotos.map(p => p.id));
-  const missing = meta.filter(m => !localIds.has(m.id)).map(m => m.id);
-  const added = await fetchPhotoFull(missing);
-  const removed = new Set([...cloudPhotoIds].filter(id => !cloudIds.has(id)));
-  let changed = false;
-  if (added.length) { state.notebookPhotos.push(...added); changed = true; }
-  if (removed.size) {
-    const before = state.notebookPhotos.length;
-    state.notebookPhotos = state.notebookPhotos.filter(p => !removed.has(p.id));
-    if (state.notebookPhotos.length !== before) changed = true;
-  }
-  cloudPhotoIds = cloudIds;
-  if (changed) { saveLocal(); renderAll(); }
-}
-
-/* ---- الإرسال (UPSERT على نفس السجل) ---- */
-function scheduleCloudSave(delay) {
-  clearTimeout(cloudTimer);
-  cloudTimer = setTimeout(cloudSave, delay);
-}
-
-async function cloudSave() {
-  cloudTimer = null;
-  if (!cloudReady || !sb) return;
-  if (cloudSaving) { cloudPending = true; return; }
-  cloudSaving = true;
-  setCloudStatus('☁ جارٍ الحفظ...', '');
-  try {
-    const stamp = new Date().toISOString();
-    const { error } = await sb.from('realtime_sync_state').upsert({
-      id: ROW_ID,
-      device: DEVICE_ID,
-      updated_at: stamp,
-      state_data: {
-        transactions: state.transactions,
-        dividends: state.dividends,
-        currentPrices: state.currentPrices,
-        dark: state.dark
-      }
-    }, { onConflict: 'id' });
-    if (error) throw error;
-    lastRemoteStamp = stamp;
-
-    // مزامنة الصور (إضافة الجديد وحذف المحذوف)
-    const localIds = new Set(state.notebookPhotos.map(p => p.id));
-    for (const p of state.notebookPhotos) {
-      if (cloudPhotoIds.has(p.id)) continue;
-      const { error: pe } = await sb.from('notebook_photos').insert({
-        id: p.id,
-        label: p.label || null,
-        photo_date: p.date || null,
-        data_url: p.dataUrl
-      });
-      if (pe && pe.code !== '23505') throw pe;
-      cloudPhotoIds.add(p.id);
-    }
-    for (const id of [...cloudPhotoIds]) {
-      if (localIds.has(id)) continue;
-      const { error: de } = await sb.from('notebook_photos').delete().eq('id', id);
-      if (de) throw de;
-      cloudPhotoIds.delete(id);
-    }
-
-    if (!cloudPending) setDirty(false);
-    readyBadge();
-  } catch (e) {
-    setCloudStatus('⚠ فشل الحفظ - اضغط للإعادة', 'err');
-    clearTimeout(cloudRetryTimer);
-    cloudRetryTimer = setTimeout(() => scheduleCloudSave(0), 15000);
-  }
-  cloudSaving = false;
-  if (cloudPending) {
-    cloudPending = false;
-    scheduleCloudSave(300);
-  }
-}
-
-function cloudRetry() {
-  clearTimeout(cloudRetryTimer);
-  if (!cloudReady) cloudLoad();
-  else scheduleCloudSave(0);
-}
-
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && cloudReady) {
-    pullRemote();
-    schedulePhotosPull(300);
-  }
-});
-window.addEventListener('online', () => cloudRetry());
-
-function stateHasData(s) {
-  return !!(s && ((s.transactions && s.transactions.length) ||
-                  (s.dividends && s.dividends.length) ||
-                  (s.currentPrices && Object.keys(s.currentPrices).length)));
-}
-
-/* ===== أدوات التنسيق والحساب ===== */
-function fmt(n) {
-  return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-function fmtInt(n) {
-  return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 4 });
-}
-function signClass(n) {
-  return n > 0.0001 ? 'pos' : (n < -0.0001 ? 'neg' : '');
-}
-function companyKey(name, symbol) {
-  return ((symbol || '').trim() || (name || '').trim()).toUpperCase();
-}
-
-function computeHoldings() {
-  const map = {};
-  const sortedTx = [...state.transactions].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-
-  for (const tx of sortedTx) {
-    const key = companyKey(tx.name, tx.symbol);
-    if (!key) continue;
-    if (!map[key]) {
-      map[key] = {
-        key,
-        name: (tx.name || '').trim(),
-        symbol: (tx.symbol || '').trim(),
-        shares: 0,
-        invested: 0,
-        realizedPnL: 0,
-        totalDiv: 0,
-        txList: [],
-        divList: []
-      };
-    }
-    const item = map[key];
-    if (tx.name) item.name = tx.name.trim();
-    if (tx.symbol) item.symbol = tx.symbol.trim();
-    item.txList.push(tx);
-
-    const qty = Number(tx.shares) || 0;
-    const price = Number(tx.price) || 0;
-    if (tx.type === 'buy') {
-      item.shares += qty;
-      item.invested += qty * price;
-    } else if (tx.type === 'sell') {
-      const avg = item.shares > 0 ? item.invested / item.shares : 0;
-      const sellQty = Math.min(qty, item.shares);
-      item.realizedPnL += (price - avg) * sellQty;
-      item.invested -= avg * sellQty;
-      item.shares -= sellQty;
-      if (item.shares <= 0.000001) {
-        item.shares = 0;
-        item.invested = 0;
-      }
-    }
-  }
-
-  for (const dv of state.dividends) {
-    const key = companyKey(dv.name, dv.symbol);
-    if (!key) continue;
-    if (!map[key]) {
-      map[key] = {
-        key,
-        name: (dv.name || '').trim(),
-        symbol: (dv.symbol || '').trim(),
-        shares: 0,
-        invested: 0,
-        realizedPnL: 0,
-        totalDiv: 0,
-        txList: [],
-        divList: []
-      };
-    }
-    if (dv.name) map[key].name = dv.name.trim();
-    if (dv.symbol) map[key].symbol = dv.symbol.trim();
-    map[key].totalDiv += Number(dv.amount) || 0;
-    map[key].divList.push(dv);
-  }
-
-  return Object.values(map).map(item => {
-    const avgCost = item.shares > 0 ? item.invested / item.shares : 0;
-    const lastBuy = [...item.txList].reverse().find(t => t.type === 'buy');
-    const curPrice = state.currentPrices[item.key] !== undefined
-      ? Number(state.currentPrices[item.key])
-      : (lastBuy ? Number(lastBuy.price) : 0);
-    const currentValue = item.shares * curPrice;
-    const pricePnL = (currentValue - item.invested) + item.realizedPnL;
-    const pricePnLPct = item.invested > 0 ? (pricePnL / item.invested) * 100 : 0;
-    const totalPnL = pricePnL + item.totalDiv;
-    const totalPnLPct = item.invested > 0 ? (totalPnL / item.invested) * 100 : 0;
-    const divYieldInvested = item.invested > 0 ? (item.totalDiv / item.invested) * 100 : 0;
-    const divYieldCurrent = currentValue > 0 ? (item.totalDiv / currentValue) * 100 : 0;
-
-    return {
-      ...item,
-      avgCost,
-      curPrice,
-      currentValue,
-      pricePnL,
-      pricePnLPct,
-      totalPnL,
-      totalPnLPct,
-      divYieldInvested,
-      divYieldCurrent
-    };
-  });
-}
-
-function updateCurrentPrice(key, val) {
-  const num = parseFloat(val);
-  if (isNaN(num) || num < 0) return;
-  pushHistory();
-  state.currentPrices[key] = num;
-  persistState();
-  renderAll();
-  if (activeDetailKey === key) openDetailModal(key);
-}
-
-function switchView(view) {
-  activeView = view;
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active-nav', b.dataset.view === view));
-  ['dashboard', 'transactions', 'dividends', 'compare', 'notebook'].forEach(v => {
-    document.getElementById('view-' + v).style.display = v === view ? 'block' : 'none';
-  });
-}
-
-function renderAll() {
-  updateUndoRedoButtons();
-  const holdings = computeHoldings();
-  document.getElementById('countTx').textContent = state.transactions.length;
-  document.getElementById('countDiv').textContent = state.dividends.length;
-  document.getElementById('countPhotos').textContent = state.notebookPhotos.length;
-
-  const dl = document.getElementById('companyNamesList');
-  dl.innerHTML = holdings.map(h => `<option value="${h.name}">`).join('');
-
-  const totInvested = holdings.reduce((s, h) => s + h.invested, 0);
-  const totValue = holdings.reduce((s, h) => s + h.currentValue, 0);
-  const totPricePnL = holdings.reduce((s, h) => s + h.pricePnL, 0);
-  const totDiv = holdings.reduce((s, h) => s + h.totalDiv, 0);
-  const totAllPnL = totPricePnL + totDiv;
-  const pricePct = totInvested > 0 ? (totPricePnL / totInvested) * 100 : 0;
-  const allPct = totInvested > 0 ? (totAllPnL / totInvested) * 100 : 0;
-  const divFromInvestedPct = totInvested > 0 ? (totDiv / totInvested) * 100 : 0;
-  const divFromCurrentPct = totValue > 0 ? (totDiv / totValue) * 100 : 0;
-
-  const totShares = holdings.reduce((s, h) => s + h.shares, 0);
-  const ownedCount = holdings.filter(h => h.shares > 0).length;
-
-  document.getElementById('summaryGrid').innerHTML = `
-    <div class="stat-card">
-      <div class="stat-label">1. إجمالي قيمة المحفظة الحالي</div>
-      <div class="stat-val">${fmt(totValue)} <small style="font-size:0.8rem;">ر.س</small></div>
-      <div class="stat-sub muted">إجمالي الأسهم المملوكة: ${fmtInt(totShares)} سهم</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">2. إجمالي المبالغ المستثمرة</div>
-      <div class="stat-val">${fmt(totInvested)} <small style="font-size:0.8rem;">ر.س</small></div>
-      <div class="stat-sub muted">عدد الشركات المملوكة: ${ownedCount}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">3. ربح/خسارة السعر (غير محقق)</div>
-      <div class="stat-val ${signClass(totPricePnL) || 'pos'}">${fmt(totPricePnL)} <small style="font-size:0.8rem;">ر.س</small></div>
-      <div class="stat-sub ${signClass(totPricePnL) || 'pos'}">${fmt(pricePct)}%</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">4. مجموع الربح/الخسارة مع التوزيع</div>
-      <div class="stat-val ${signClass(totAllPnL) || 'pos'}">${fmt(totAllPnL)} <small style="font-size:0.8rem;">ر.س</small></div>
-      <div class="stat-sub ${signClass(totAllPnL) || 'pos'}">${fmt(allPct)}%</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">5. التوزيعات من المبلغ المستثمر</div>
-      <div class="stat-val gold">${fmt(divFromInvestedPct)}%</div>
-      <div class="stat-sub gold">إجمالي التوزيعات: ${fmt(totDiv)} ر.س</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-label">6. التوزيعات من القيمة الحالية</div>
-      <div class="stat-val gold">${fmt(divFromCurrentPct)}%</div>
-      <div class="stat-sub gold">إجمالي التوزيعات: ${fmt(totDiv)} ر.س</div>
-    </div>
-  `;
-
-  renderHoldingsTable(holdings);
-  renderTransactionsTable();
-  renderDividendsTable();
-  renderCompareTable(holdings);
-  renderNotebookView();
-}
-
-function renderHoldingsTable(holdings) {
-  const el = document.getElementById('holdingsPanel');
-  const rows = holdings.map(h => `
-            <tr>
-              <td>
-                <span class="company-link" onclick="openDetailModal('${h.key}')">${h.name}</span>
-                ${h.symbol ? ` <span style="color:var(--muted);font-size:0.78rem;">/ ${h.symbol}</span>` : ''}
-              </td>
-              <td>${fmtInt(h.shares)}</td>
-              <td>${fmt(h.avgCost)}</td>
-              <td>${fmt(h.invested)}</td>
-              <td>
-                <input class="price-input" type="number" step="any" value="${h.curPrice}"
-                  onchange="updateCurrentPrice('${h.key}', this.value)">
-              </td>
-              <td><strong>${fmt(h.currentValue)}</strong></td>
-              <td class="${signClass(h.pricePnL)}"><strong>${fmt(h.pricePnL)}</strong> (${fmt(h.pricePnLPct)}%)</td>
-              <td class="${signClass(h.totalPnL)}"><strong>${fmt(h.totalPnL)}</strong> (${fmt(h.totalPnLPct)}%)</td>
-              <td class="pos"><strong>${fmt(h.divYieldInvested)}%</strong> / <strong>${fmt(h.divYieldCurrent)}%</strong></td>
-            </tr>`).join('');
-  const emptyBox = holdings.length ? '' : `
-    <div class="empty-box">
-      <h3>المحفظة فارغة حالياً (0 شركات · ${state.transactions.length} عمليات · ${state.dividends.length} توزيعات)</h3>
-      <p>ابدأ بإضافة أول عملية شراء لتظهر الشركة ومؤشراتها المحسوبة هنا فوراً</p>
-      <button class="btn-green" onclick="openTxModal()">+ أضف أول شركة الآن</button>
-    </div>`;
-  el.innerHTML = `
-    <div class="panel-head">
-      <div>
-        <div class="panel-title">الشركات المملوكة في المحفظة (${holdings.length})</div>
-        <div class="panel-hint">عدّل السعر الحالي في الخانة للتحديث الفوري، أو اضغط على اسم الشركة لفتح تفاصيلها الكاملة</div>
-      </div>
-      <button class="btn-green" onclick="openTxModal()">+ إضافة عملية شراء/بيع شركة</button>
-    </div>
-    <div class="table-wrap">
-      <table class="striped-table">
-        <thead>
-          <tr>
-            <th>الشركة / الرمز</th>
-            <th>عدد الأسهم</th>
-            <th>متوسط التكلفة</th>
-            <th>المبلغ المستثمر</th>
-            <th>تعديل السعر الحالي</th>
-            <th>القيمة الحالية</th>
-            <th>ربح/خسارة السعر</th>
-            <th>مجموع الربح/الخسارة مع التوزيعات</th>
-            <th>نسب التوزيعات من المبلغ المستثمر و الحالي</th>
-          </tr>
-        </thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </div>${emptyBox}`;
-}
-
-function renderTransactionsTable() {
-  const el = document.getElementById('transactionsPanel');
-  const list = [...state.transactions].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  if (!list.length) {
-    el.innerHTML = `<div class="empty-box"><h3>لا توجد عمليات مسجلة</h3><button class="primary" onclick="openTxModal()">+ إضافة عملية شراء/بيع شركة</button></div>`;
-    return;
-  }
-  el.innerHTML = `
-    <div class="panel-head">
-      <span class="panel-title">سجل العمليات</span>
-      <button class="primary small" onclick="openTxModal()">+ عملية جديدة</button>
-    </div>
-    <div class="table-wrap">
-      <table class="striped-table">
-        <thead>
-          <tr>
-            <th>التاريخ</th>
-            <th>الشركة / الرمز</th>
-            <th>النوع</th>
-            <th>عدد الأسهم</th>
-            <th>سعر السهم</th>
-            <th>الإجمالي</th>
-            <th>صورة الدفتر</th>
-            <th>إجراءات</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${list.map(tx => `
-            <tr>
-              <td>${tx.date || '-'}</td>
-              <td><strong>${tx.name}</strong>${tx.symbol ? ` / ${tx.symbol}` : ''}</td>
-              <td class="${tx.type === 'buy' ? 'pos' : 'neg'}"><strong>${tx.type === 'buy' ? 'شراء' : 'بيع'}</strong></td>
-              <td>${fmtInt(tx.shares)}</td>
-              <td>${fmt(tx.price)}</td>
-              <td>${fmt(tx.shares * tx.price)}</td>
-              <td>${tx.photoId ? '<span class="pos">مرفقة</span>' : '-'}</td>
-              <td>
-                <button class="small" onclick="openTxModal('${tx.id}')">تعديل</button>
-                <button class="small danger" onclick="deleteTx('${tx.id}')">حذف</button>
-              </td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>`;
-}
-
-function renderDividendsTable() {
-  const el = document.getElementById('dividendsPanel');
-  const list = [...state.dividends].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  if (!list.length) {
-    el.innerHTML = `<div class="empty-box"><h3>لا توجد توزيعات نقدية مسجلة</h3><button class="primary" onclick="openDivModal()">+ إضافة توزيعة نقدية</button></div>`;
-    return;
-  }
-  el.innerHTML = `
-    <div class="panel-head">
-      <span class="panel-title">التوزيعات النقدية</span>
-      <button class="primary small" onclick="openDivModal()">+ توزيعة جديدة</button>
-    </div>
-    <div class="table-wrap">
-      <table class="striped-table">
-        <thead>
-          <tr>
-            <th>تاريخ التوزيع</th>
-            <th>الشركة / الرمز</th>
-            <th>المبلغ المستلم</th>
-            <th>إجراءات</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${list.map(dv => `
-            <tr>
-              <td>${dv.date || '-'}</td>
-              <td><strong>${dv.name}</strong>${dv.symbol ? ` / ${dv.symbol}` : ''}</td>
-              <td class="pos"><strong>${fmt(dv.amount)} ر.س</strong></td>
-              <td>
-                <button class="small" onclick="openDivModal('${dv.id}')">تعديل</button>
-                <button class="small danger" onclick="deleteDiv('${dv.id}')">حذف</button>
-              </td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>`;
-}
-
-function renderCompareTable(holdings) {
-  const el = document.getElementById('comparePanel');
-  if (holdings.length < 2) {
-    el.innerHTML = `<div class="empty-box"><h3>مقارنة الشركات</h3><p>أضف شركتين على الأقل لعرض المقارنة بينها.</p></div>`;
-    return;
-  }
-  el.innerHTML = `
-    <div class="panel-head"><span class="panel-title">مقارنة الشركات</span></div>
-    <div class="table-wrap">
-      <table class="striped-table">
-        <thead>
-          <tr>
-            <th>الشركة / الرمز</th>
-            <th>المبلغ المستثمر</th>
-            <th>القيمة الحالية</th>
-            <th>ربح/خسارة السعر</th>
-            <th>التوزيعات النقدية</th>
-            <th>العائد الكلي مع التوزيعات</th>
-            <th>نسبة العائد الكلي</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${holdings.map(h => `
-            <tr>
-              <td><strong>${h.name}</strong>${h.symbol ? ` / ${h.symbol}` : ''}</td>
-              <td>${fmt(h.invested)}</td>
-              <td>${fmt(h.currentValue)}</td>
-              <td class="${signClass(h.pricePnL)}">${fmt(h.pricePnL)} (${fmt(h.pricePnLPct)}%)</td>
-              <td class="pos">${fmt(h.totalDiv)}</td>
-              <td class="${signClass(h.totalPnL)}"><strong>${fmt(h.totalPnL)}</strong></td>
-              <td class="${signClass(h.totalPnLPct)}"><strong>${fmt(h.totalPnLPct)}%</strong></td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
-    </div>`;
-}
-
-function renderNotebookView() {
-  const el = document.getElementById('notebookPanel');
-  const photos = [...state.notebookPhotos].reverse();
-  el.innerHTML = `
-    <div class="panel-head">
-      <span class="panel-title">المراجعة بالصور (صور الدفتر)</span>
-      <label style="margin:0;cursor:pointer;">
-        <span class="primary small" style="display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:8px;">+ إضافة صور من الدفتر</span>
-        <input type="file" accept="image/*" multiple capture="environment" style="display:none;" onchange="handleNotebookUpload(this.files)">
-      </label>
-    </div>
-    ${!photos.length
-      ? `<div class="empty-box"><h3>لا توجد صور من الدفتر بعد</h3><p>ارفع صور صفحات الدفتر لمراجعة الصفقات والتوزيعات وإدخالها بسهولة.</p></div>`
-      : `<div class="notebook-grid striped-list">
-          ${photos.map(p => `
-            <div class="notebook-card striped-item">
-              <img src="${p.dataUrl}" alt="${p.label || 'صورة الدفتر'}">
-              <div class="notebook-meta">
-                <div><strong>${p.label || 'صفحة دفتر'}</strong></div>
-                <div style="color:var(--muted);margin-top:3px;">${p.date || ''}</div>
-                <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
-                  <button class="small primary" onclick="openTxModal()">+ تفريغ عملية</button>
-                  <button class="small danger" onclick="deletePhoto('${p.id}')">حذف</button>
-                </div>
-              </div>
-            </div>
-          `).join('')}
-        </div>`
-    }
-  `;
-}
-
-function handleNotebookUpload(files) {
-  if (!files || !files.length) return;
-  pushHistory();
-  Array.from(files).forEach((file, idx) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      state.notebookPhotos.push({
-        id: 'ph_' + Date.now() + '_' + idx,
-        label: file.name || 'صورة دفتر',
-        date: new Date().toISOString().slice(0, 10),
-        dataUrl: reader.result
-      });
-      persistState();
-      renderAll();
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-function deletePhoto(id) {
-  if (!confirm('هل أنت متأكد من حذف هذه الصورة من الدفتر؟')) return;
-  pushHistory();
-  state.notebookPhotos = state.notebookPhotos.filter(p => p.id !== id);
-  persistState();
-  renderAll();
-}
-
-function openDetailModal(key) {
-  const h = computeHoldings().find(x => x.key === key);
-  if (!h) return;
-  activeDetailKey = key;
-  document.getElementById('detailTitle').textContent = `تفاصيل الشركة: ${h.name} ${h.symbol ? '/ ' + h.symbol : ''}`;
-
-  const txSorted = [...h.txList].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  const divSorted = [...h.divList].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-
-  document.getElementById('detailBody').innerHTML = `
-    <div class="detail-metrics striped-list">
-      <div class="metric-box striped-item"><div class="m-lbl">عدد الأسهم</div><div class="m-val">${fmtInt(h.shares)}</div></div>
-      <div class="metric-box striped-item"><div class="m-lbl">متوسط التكلفة</div><div class="m-val">${fmt(h.avgCost)}</div></div>
-      <div class="metric-box striped-item"><div class="m-lbl">المبلغ المستثمر</div><div class="m-val">${fmt(h.invested)}</div></div>
-      <div class="metric-box striped-item">
-        <div class="m-lbl">تعديل السعر الحالي</div>
-        <div class="m-val" style="display:flex;gap:6px;align-items:center;">
-          <input id="detailPriceInp" type="number" step="any" value="${h.curPrice}" style="padding:5px 8px;">
-          <button class="primary small" onclick="updateCurrentPrice('${h.key}', document.getElementById('detailPriceInp').value)">تحديث</button>
-        </div>
-      </div>
-      <div class="metric-box striped-item"><div class="m-lbl">القيمة الحالية</div><div class="m-val">${fmt(h.currentValue)}</div></div>
-      <div class="metric-box striped-item"><div class="m-lbl">ربح/خسارة السعر</div><div class="m-val ${signClass(h.pricePnL)}">${fmt(h.pricePnL)} (${fmt(h.pricePnLPct)}%)</div></div>
-      <div class="metric-box striped-item"><div class="m-lbl">مجموع الربح/الخسارة مع التوزيعات</div><div class="m-val ${signClass(h.totalPnL)}">${fmt(h.totalPnL)} (${fmt(h.totalPnLPct)}%)</div></div>
-      <div class="metric-box striped-item"><div class="m-lbl">نسب التوزيعات (مستثمر / حالي)</div><div class="m-val pos">${fmt(h.divYieldInvested)}% / ${fmt(h.divYieldCurrent)}%</div></div>
-    </div>
-
-    <div class="section-sub">تواريخ عمليات الشراء والبيع (${txSorted.length})</div>
-    ${txSorted.length ? `
-      <div class="table-wrap">
-        <table class="striped-table" style="min-width:100%;">
-          <thead><tr><th>التاريخ</th><th>العملية</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
-          <tbody>
-            ${txSorted.map(t => `
-              <tr>
-                <td>${t.date || '-'}</td>
-                <td class="${t.type === 'buy' ? 'pos' : 'neg'}"><strong>${t.type === 'buy' ? 'شراء' : 'بيع'}</strong></td>
-                <td>${fmtInt(t.shares)}</td>
-                <td>${fmt(t.price)}</td>
-                <td>${fmt(t.shares * t.price)}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    ` : '<p style="color:var(--muted);font-size:0.86rem;">لا توجد عمليات مسجلة.</p>'}
-
-    <div class="section-sub">تواريخ التوزيعات النقدية (${divSorted.length})</div>
-    ${divSorted.length ? `
-      <div class="table-wrap">
-        <table class="striped-table" style="min-width:100%;">
-          <thead><tr><th>تاريخ التوزيع</th><th>المبلغ المستلم</th></tr></thead>
-          <tbody>
-            ${divSorted.map(d => `
-              <tr>
-                <td>${d.date || '-'}</td>
-                <td class="pos"><strong>${fmt(d.amount)} ر.س</strong></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    ` : '<p style="color:var(--muted);font-size:0.86rem;">لا توجد توزيعات مسجلة لهذه الشركة.</p>'}
-  `;
-  document.getElementById('detailModal').classList.add('open');
-}
-
-function openTxModal(id = null) {
-  const tx = id ? state.transactions.find(x => x.id === id) : null;
-  document.getElementById('txModalTitle').textContent = tx ? 'تعديل العملية' : 'إضافة عملية شراء / بيع شركة';
-  document.getElementById('txId').value = tx ? tx.id : '';
-  document.getElementById('txName').value = tx ? tx.name : '';
-  document.getElementById('txSymbol').value = tx ? tx.symbol : '';
-  document.getElementById('txType').value = tx ? tx.type : 'buy';
-  document.getElementById('txDate').value = tx ? tx.date : new Date().toISOString().slice(0, 10);
-  document.getElementById('txShares').value = tx ? tx.shares : '';
-  document.getElementById('txPrice').value = tx ? tx.price : '';
-  document.getElementById('txPhotoInput').value = '';
-  document.getElementById('txModal').classList.add('open');
-}
-
-function saveTx() {
-  const id = document.getElementById('txId').value;
-  const name = document.getElementById('txName').value.trim();
-  const symbol = document.getElementById('txSymbol').value.trim();
-  const type = document.getElementById('txType').value;
-  const date = document.getElementById('txDate').value;
-  const shares = parseFloat(document.getElementById('txShares').value);
-  const price = parseFloat(document.getElementById('txPrice').value);
-  const fileInput = document.getElementById('txPhotoInput');
-
-  if (!name || isNaN(shares) || shares <= 0 || isNaN(price) || price < 0) {
-    alert('يرجى إدخال اسم الشركة وعدد الأسهم وسعر السهم بشكل صحيح.');
-    return;
-  }
-
-  const commitTx = (photoId = null) => {
-    pushHistory();
-    if (id) {
-      const idx = state.transactions.findIndex(x => x.id === id);
-      if (idx > -1) {
-        state.transactions[idx] = {
-          ...state.transactions[idx],
-          name, symbol, type, date, shares, price,
-          photoId: photoId || state.transactions[idx].photoId || null
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محفظتي - إدارة استثمارات تداول</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        tajawal: ['Tajawal', 'sans-serif']
+                    }
+                }
+            }
         };
-      }
-    } else {
-      state.transactions.push({
-        id: 'tx_' + Date.now(),
-        name, symbol, type, date, shares, price,
-        photoId
-      });
-    }
-    closeModal('txModal');
-    persistState();
-    renderAll();
-  };
+    </script>
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+        html.dark body {
+            background-color: #0b1120;
+            color: #f8fafc;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
 
-  if (fileInput && fileInput.files && fileInput.files[0]) {
-    const file = fileInput.files[0];
-    const reader = new FileReader();
-    reader.onload = () => {
-      const photoId = 'ph_' + Date.now();
-      state.notebookPhotos.push({
-        id: photoId,
-        label: name + (date ? ' (' + date + ')' : ''),
-        date: date || new Date().toISOString().slice(0, 10),
-        dataUrl: reader.result
-      });
-      commitTx(photoId);
-    };
-    reader.readAsDataURL(file);
-  } else {
-    commitTx(null);
-  }
-}
+        /* مربعات وبطاقات واضحة الحدود في وضع النهار لمنع أي تداخل */
+        .card-box {
+            background-color: #ffffff;
+            border: 1.5px solid #94a3b8;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08);
+        }
+        html.dark .card-box {
+            background-color: #111827;
+            border: 1.5px solid #334155;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+        }
+        .sub-box {
+            background-color: #f8fafc;
+            border: 1.5px solid #94a3b8;
+        }
+        html.dark .sub-box {
+            background-color: #172033;
+            border: 1px solid #334155;
+        }
 
-function deleteTx(id) {
-  if (!confirm('هل أنت متأكد من حذف هذه العملية؟')) return;
-  pushHistory();
-  state.transactions = state.transactions.filter(x => x.id !== id);
-  persistState();
-  renderAll();
-}
+        /* صندوق الشركات المملوكة */
+        .holdings-container {
+            background-color: #ffffff;
+            border: 2px solid #64748b;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+        }
+        html.dark .holdings-container {
+            background-color: #111827;
+            border: 2px solid #334155;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+        }
 
-function openDivModal(id = null) {
-  const dv = id ? state.dividends.find(x => x.id === id) : null;
-  document.getElementById('divModalTitle').textContent = dv ? 'تعديل التوزيعة النقدية' : 'إضافة توزيعة نقدية';
-  document.getElementById('divId').value = dv ? dv.id : '';
-  document.getElementById('divName').value = dv ? dv.name : '';
-  document.getElementById('divSymbol').value = dv ? dv.symbol : '';
-  document.getElementById('divDate').value = dv ? dv.date : new Date().toISOString().slice(0, 10);
-  document.getElementById('divAmount').value = dv ? dv.amount : '';
-  document.getElementById('divModal').classList.add('open');
-}
+        /* نظام «التسطير بألوان مختلفة»: تناوب أفقي صريح بالدور */
+        .horizontal-zebra-row-white {
+            background-color: #ffffff !important;
+            color: #0f172a;
+        }
+        .horizontal-zebra-row-gray {
+            background-color: #e2e8f0 !important;
+            color: #0f172a;
+        }
+        html.dark .horizontal-zebra-row-white {
+            background-color: #0f172a !important;
+            color: #f8fafc;
+        }
+        html.dark .horizontal-zebra-row-gray {
+            background-color: #1e293b !important;
+            color: #f8fafc;
+        }
 
-function saveDiv() {
-  const id = document.getElementById('divId').value;
-  const name = document.getElementById('divName').value.trim();
-  const symbol = document.getElementById('divSymbol').value.trim();
-  const date = document.getElementById('divDate').value;
-  const amount = parseFloat(document.getElementById('divAmount').value);
+        /* خلفية رصاصية واضحة لشريط عناوين الجداول */
+        .holdings-thead-row {
+            background-color: #cbd5e1 !important;
+            color: #0f172a !important;
+        }
+        html.dark .holdings-thead-row {
+            background-color: #1e293b !important;
+            color: #f8fafc !important;
+        }
 
-  if (!name || isNaN(amount) || amount < 0) {
-    alert('يرجى إدخال اسم الشركة ومبلغ التوزيعة بشكل صحيح.');
-    return;
-  }
-  pushHistory();
-  if (id) {
-    const idx = state.dividends.findIndex(x => x.id === id);
-    if (idx > -1) state.dividends[idx] = { id, name, symbol, date, amount };
-  } else {
-    state.dividends.push({ id: 'dv_' + Date.now(), name, symbol, date, amount });
-  }
-  closeModal('divModal');
-  persistState();
-  renderAll();
-}
+        .zebra-table th,
+        .zebra-table td {
+            border-left: 1.5px solid #94a3b8;
+            border-bottom: 1.5px solid #94a3b8;
+        }
+        .zebra-table th:last-child,
+        .zebra-table td:last-child {
+            border-left: none;
+        }
+        html.dark .zebra-table th,
+        html.dark .zebra-table td {
+            border-left: 1px solid #334155;
+            border-bottom: 1px solid #334155;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-600 selection:text-white">
 
-function deleteDiv(id) {
-  if (!confirm('هل أنت متأكد من حذف هذه التوزيعة؟')) return;
-  pushHistory();
-  state.dividends = state.dividends.filter(x => x.id !== id);
-  persistState();
-  renderAll();
-}
+    <!-- الشريط العلوي الثابت -->
+    <header class="sticky top-0 z-[60] bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-b-2 border-slate-400 dark:border-slate-800 px-3.5 sm:px-6 py-3 shadow-sm">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+            <!-- الهوية وحالة الحفظ التلقائي -->
+            <div class="flex items-center gap-3 flex-wrap">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="font-black text-xl sm:text-2xl text-slate-900 dark:text-white leading-none">محفظتي</h1>
+                        <span id="save-status-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-300 border border-emerald-400 dark:border-emerald-800 text-xs font-black">
+                            <span>محفوظ تلقائياً ✓</span>
+                        </span>
+                    </div>
+                    <p class="text-xs font-bold text-slate-600 dark:text-slate-400 mt-0.5">إدارة استثمارات تداول السعودي</p>
+                </div>
+            </div>
 
-function openBackupModal() {
-  const exportObj = {
-    transactions: state.transactions,
-    dividends: state.dividends,
-    currentPrices: state.currentPrices,
-    dark: state.dark
-  };
-  document.getElementById('jsonArea').value = JSON.stringify(exportObj, null, 2);
-  document.getElementById('backupModal').classList.add('open');
-}
+            <!-- أزرار التحكم العلوية: تراجع، إعادة، نسخ احتياطي، تبديل الوضع -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-400 dark:border-slate-700 p-1 rounded-xl">
+                    <button type="button" id="top-undo-btn" onclick="undoAction()" disabled title="تراجع (Ctrl+Z)" class="px-2.5 py-1.5 rounded-lg text-xs font-black text-slate-900 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-all tabular-nums cursor-pointer">
+                        ↩ تراجع (<span id="top-undo-count">0</span>)
+                    </button>
+                    <button type="button" id="top-redo-btn" onclick="redoAction()" disabled title="إعادة (Ctrl+Y)" class="px-2.5 py-1.5 rounded-lg text-xs font-black text-slate-900 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-all tabular-nums cursor-pointer">
+                        ↪ إعادة (<span id="top-redo-count">0</span>)
+                    </button>
+                </div>
 
-function downloadJSON() {
-  const exportObj = {
-    transactions: state.transactions,
-    dividends: state.dividends,
-    currentPrices: state.currentPrices,
-    dark: state.dark
-  };
-  const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'tadawul-portfolio-backup.json';
-  a.click();
-}
+                <button type="button" onclick="openBackupModal()" class="px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-900 dark:text-slate-100 border border-slate-400 dark:border-slate-700 font-black transition-colors cursor-pointer">
+                    💾 النسخ الاحتياطي
+                </button>
 
-function copyJSON() {
-  const area = document.getElementById('jsonArea');
-  area.select();
-  navigator.clipboard?.writeText(area.value);
-  showToast('📋 تم نسخ كود البيانات');
-}
+                <button type="button" id="theme-toggle-btn" onclick="toggleTheme()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 text-white dark:bg-amber-400 dark:text-slate-950 border-2 border-slate-900 dark:border-amber-300 font-black text-xs sm:text-sm shadow-md active:scale-95 transition-all cursor-pointer select-none">
+                    <span id="theme-icon" class="text-base leading-none">🌙</span>
+                    <span id="theme-label">الوضع الليلي</span>
+                </button>
+            </div>
+        </div>
 
-function importJSON() {
-  try {
-    const parsed = JSON.parse(document.getElementById('jsonArea').value);
-    pushHistory();
-    state = {
-      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-      dividends: Array.isArray(parsed.dividends) ? parsed.dividends : [],
-      currentPrices: parsed.currentPrices && typeof parsed.currentPrices === 'object' ? parsed.currentPrices : {},
-      notebookPhotos: state.notebookPhotos,
-      dark: !!parsed.dark
-    };
-    applyTheme();
-    persistState();
-    renderAll();
-    closeModal('backupModal');
-    showToast('✓ تمت استعادة البيانات بنجاح');
-  } catch (e) {
-    alert('كود JSON غير صالح، تأكد من نسخه بالكامل.');
-  }
-}
+        <!-- شريط التنقل العلوي -->
+        <nav class="max-w-7xl mx-auto flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pt-3 pb-1 text-xs sm:text-sm" id="main-nav">
+            <button type="button" onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl font-black bg-emerald-600 text-white shadow-sm transition-all cursor-pointer">📊 لوح التحكم</button>
+            <button type="button" onclick="switchTab('operations')" data-tab="operations" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-400 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all cursor-pointer">➕ إضافة عملية شراء/بيع شركة</button>
+            <button type="button" onclick="switchTab('log')" data-tab="log" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-400 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all cursor-pointer">📜 سجل العمليات (<span id="nav-tx-count">0</span>)</button>
+            <button type="button" onclick="switchTab('dividends')" data-tab="dividends" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-400 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all cursor-pointer">💵 التوزيعات النقدية (<span id="nav-div-count">0</span>)</button>
+            <button type="button" onclick="switchTab('analysis')" data-tab="analysis" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-400 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all cursor-pointer">⚖️ مقارنة الشركات</button>
+            <button type="button" onclick="switchTab('notebook')" data-tab="notebook" class="nav-btn shrink-0 px-3.5 py-2 rounded-xl font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-400 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all cursor-pointer">📷 المراجعة بالصور (<span id="nav-photo-count">0</span>)</button>
+        </nav>
+    </header>
 
-function resetPortfolio() {
-  if (!confirm('هل أنت متأكد من تصفير المحفظة وحذف جميع الشركات والعمليات؟')) return;
-  pushHistory();
-  state = { transactions: [], dividends: [], currentPrices: {}, notebookPhotos: [], dark: state.dark };
-  persistState();
-  renderAll();
-  closeModal('backupModal');
-}
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 p-3.5 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
 
-function closeModal(id) {
-  document.getElementById(id).classList.remove('open');
-  if (id === 'detailModal') activeDetailKey = null;
-}
+        <!-- 1. لوح التحكم -->
+        <section id="tab-dashboard" class="tab-panel space-y-6">
 
-loadState();
-renderAll();
-cloudLoad();
-</script>
+            <!-- بطاقات لوح التحكم الست -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="card-box rounded-2xl p-5 space-y-1.5 border-2 border-sky-600 dark:border-sky-600">
+                    <span class="text-xs sm:text-sm font-black text-slate-700 dark:text-slate-300">1. إجمالي قيمة المحفظة الحالي</span>
+                    <div id="dash-market-value" class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums">0.00 ر.س</div>
+                    <p id="dash-holdings-count" class="text-xs sm:text-sm font-extrabold text-slate-600 dark:text-slate-400">إجمالي الأسهم المملوكة: 0 سهم</p>
+                </div>
+
+                <div class="card-box rounded-2xl p-5 space-y-1.5">
+                    <span class="text-xs sm:text-sm font-black text-slate-700 dark:text-slate-300">2. إجمالي المبالغ المستثمرة</span>
+                    <div id="dash-invested-total" class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums">0.00 ر.س</div>
+                    <p id="dash-avg-cost-note" class="text-xs sm:text-sm font-extrabold text-slate-600 dark:text-slate-400">عدد الشركات المملوكة: 0</p>
+                </div>
+
+                <div class="card-box rounded-2xl p-5 space-y-1.5">
+                    <span class="text-xs sm:text-sm font-black text-slate-700 dark:text-slate-300">3. ربح/خسارة السعر (غير محقق)</span>
+                    <div id="dash-price-pnl" class="text-2xl sm:text-3xl font-black tabular-nums text-emerald-700 dark:text-emerald-400">0.00 ر.س</div>
+                    <p id="dash-price-pnl-pct" class="text-sm sm:text-base font-black tabular-nums text-emerald-700 dark:text-emerald-400">0.00%</p>
+                </div>
+
+                <div class="card-box rounded-2xl p-5 border-2 border-emerald-600 dark:border-emerald-600 space-y-1.5">
+                    <span class="text-xs sm:text-sm font-black text-slate-800 dark:text-slate-200">4. مجموع الربح/خسارة مع التوزيع</span>
+                    <div id="dash-total-with-div" class="text-2xl sm:text-3xl font-black tabular-nums text-emerald-700 dark:text-emerald-400">0.00 ر.س</div>
+                    <p id="dash-total-with-div-pct" class="text-sm sm:text-base font-black tabular-nums text-emerald-700 dark:text-emerald-400">0.00%</p>
+                </div>
+
+                <div class="card-box rounded-2xl p-5 border-2 border-amber-500 dark:border-amber-600 space-y-1.5">
+                    <span class="text-xs sm:text-sm font-black text-slate-800 dark:text-slate-200">5. التوزيعات من المبلغ المستثمر</span>
+                    <div id="dash-div-from-invested-pct" class="text-2xl sm:text-3xl font-black tabular-nums text-amber-700 dark:text-amber-400">0.00%</div>
+                    <p id="dash-div-from-invested-amt" class="text-xs sm:text-sm font-black tabular-nums text-amber-900 dark:text-amber-300">إجمالي التوزيعات: 0.00 ر.س</p>
+                </div>
+
+                <div class="card-box rounded-2xl p-5 border-2 border-amber-600 dark:border-amber-500 space-y-1.5">
+                    <span class="text-xs sm:text-sm font-black text-slate-800 dark:text-slate-200">6. التوزيعات من القيمة الحالية</span>
+                    <div id="dash-div-from-current-pct" class="text-2xl sm:text-3xl font-black tabular-nums text-amber-700 dark:text-amber-400">0.00%</div>
+                    <p id="dash-div-from-current-amt" class="text-xs sm:text-sm font-black tabular-nums text-amber-900 dark:text-amber-300">إجمالي التوزيعات: 0.00 ر.س</p>
+                </div>
+            </div>
+
+            <!-- جدول الشركات المملوكة في المحفظة (9 أعمدة) -->
+            <div class="holdings-container rounded-2xl overflow-hidden">
+                <div class="p-4 sm:p-5 bg-slate-100 dark:bg-[#172033] border-b-2 border-slate-400 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-black text-slate-900 dark:text-white">الشركات المملوكة في المحفظة (<span id="holdings-header-count">0</span>)</h2>
+                        <p class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">عدّل السعر الحالي في الخانة للتحديث الفوري، أو اضغط على اسم الشركة لفتح تفاصيلها الكاملة</p>
+                    </div>
+                    <button type="button" onclick="switchTab('operations')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black rounded-xl shadow-sm transition-colors cursor-pointer">
+                        + إضافة عملية شراء/بيع شركة
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="zebra-table w-full text-right border-collapse min-w-[980px]">
+                        <thead>
+                            <tr class="holdings-thead-row border-b-2 border-slate-500 dark:border-slate-700 text-xs sm:text-sm font-black">
+                                <th class="py-3.5 px-3.5">الشركة / الرمز</th>
+                                <th class="py-3.5 px-3">عدد الأسهم</th>
+                                <th class="py-3.5 px-3">متوسط التكلفة</th>
+                                <th class="py-3.5 px-3">المبلغ المستثمر</th>
+                                <th class="py-3.5 px-3">تعديل السعر الحالي</th>
+                                <th class="py-3.5 px-3">القيمة الحالية</th>
+                                <th class="py-3.5 px-3">ربح/خسارة السعر</th>
+                                <th class="py-3.5 px-3">مجموع الربح/الخسارة مع التوزيعات</th>
+                                <th class="py-3.5 px-3.5">نسب التوزيعات من المبلغ المستثمر والحالي</th>
+                            </tr>
+                        </thead>
+                        <tbody id="holdings-table-body" class="text-sm font-bold"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. إضافة عملية شراء/بيع شركة -->
+        <section id="tab-operations" class="tab-panel hidden space-y-5">
+            <div class="card-box rounded-2xl p-4 sm:p-5">
+                <h2 class="text-xl sm:text-2xl font-black">إضافة عملية شراء/بيع شركة</h2>
+                <p class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-400">سجّل عملية شراء أو بيع لأي شركة في تداول مع إمكانية إرفاق صورة من الدفتر للعملية</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <!-- نموذج الشراء -->
+                <form onsubmit="handleBuySubmit(event)" class="card-box rounded-2xl p-5 space-y-4">
+                    <h3 class="text-lg font-black text-emerald-700 dark:text-emerald-400">تسجيل عملية شراء</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label for="buy-symbol" class="block text-xs font-black mb-1">رمز الشركة (مثال: 2010 أو 2222)</label>
+                            <input type="text" id="buy-symbol" required placeholder="مثال: 2010" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label for="buy-name" class="block text-xs font-black mb-1">اسم الشركة</label>
+                            <input type="text" id="buy-name" required placeholder="مثال: سابك" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label for="buy-shares" class="block text-xs font-black mb-1">عدد الأسهم</label>
+                            <input type="number" step="any" min="0.0001" id="buy-shares" required oninput="updateBuyPreview()" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold tabular-nums">
+                        </div>
+                        <div>
+                            <label for="buy-price" class="block text-xs font-black mb-1">سعر الشراء (ر.س)</label>
+                            <input type="number" step="any" min="0.0001" id="buy-price" required oninput="updateBuyPreview()" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold tabular-nums">
+                        </div>
+                        <div>
+                            <label for="buy-fees" class="block text-xs font-black mb-1">العمولات / الرسوم (اختياري)</label>
+                            <input type="number" step="any" min="0" id="buy-fees" value="0" oninput="updateBuyPreview()" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold tabular-nums">
+                        </div>
+                        <div>
+                            <label for="buy-date" class="block text-xs font-black mb-1">تاريخ العملية</label>
+                            <input type="date" id="buy-date" required class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="buy-photo" class="block text-xs font-black mb-1">📷 إرفاق صورة من الدفتر للعملية (اختياري)</label>
+                            <input type="file" id="buy-photo" accept="image/*" class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
+                        </div>
+                    </div>
+                    <div id="buy-preview" class="sub-box p-3 rounded-xl text-xs sm:text-sm font-black text-emerald-800 dark:text-emerald-300 tabular-nums">
+                        إجمالي الصفقة المتوقع: 0.00 ر.س
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition-colors cursor-pointer">
+                        حفظ عملية الشراء
+                    </button>
+                </form>
+
+                <!-- نموذج البيع -->
+                <form onsubmit="handleSellSubmit(event)" class="card-box rounded-2xl p-5 space-y-4">
+                    <h3 class="text-lg font-black text-rose-700 dark:text-rose-400">تسجيل عملية بيع</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div class="sm:col-span-2">
+                            <label for="sell-symbol" class="block text-xs font-black mb-1">اختر الشركة المملوكة</label>
+                            <select id="sell-symbol" required class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold"></select>
+                        </div>
+                        <div>
+                            <label for="sell-shares" class="block text-xs font-black mb-1">عدد الأسهم المراد بيعها</label>
+                            <input type="number" step="any" min="0.0001" id="sell-shares" required class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold tabular-nums">
+                        </div>
+                        <div>
+                            <label for="sell-price" class="block text-xs font-black mb-1">سعر البيع (ر.س)</label>
+                            <input type="number" step="any" min="0.0001" id="sell-price" required class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold tabular-nums">
+                        </div>
+                        <div>
+                            <label for="sell-fees" class="block text-xs font-black mb-1">العمولات / الرسوم (اختياري)</label>
+                            <input type="number" step="any" min="0" id="sell-fees" value="0" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold tabular-nums">
+                        </div>
+                        <div>
+                            <label for="sell-date" class="block text-xs font-black mb-1">تاريخ البيع</label>
+                            <input type="date" id="sell-date" required class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="sell-photo" class="block text-xs font-black mb-1">📷 إرفاق صورة من الدفتر للعملية (اختياري)</label>
+                            <input type="file" id="sell-photo" accept="image/*" class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-black shadow-sm transition-colors cursor-pointer">
+                        حفظ عملية البيع
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- 3. سجل العمليات -->
+        <section id="tab-log" class="tab-panel hidden space-y-5">
+            <div class="card-box rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-black">سجل العمليات</h2>
+                    <p class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-400">عرض الصفقات مرتبة بالتاريخ بنظام التسطير بألوان مختلفة مع إمكانية التعديل والحذف ومعاينة صورة الدفتر المرفقة</p>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <select id="log-filter-type" onchange="renderLogs()" class="px-3.5 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-black">
+                        <option value="all">جميع العمليات</option>
+                        <option value="buy">عمليات الشراء</option>
+                        <option value="sell">عمليات البيع</option>
+                    </select>
+                    <button type="button" onclick="switchTab('operations')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black cursor-pointer">
+                        + إضافة عملية
+                    </button>
+                </div>
+            </div>
+
+            <div class="card-box rounded-2xl overflow-x-auto">
+                <table class="zebra-table w-full text-right border-collapse min-w-[780px]">
+                    <thead>
+                        <tr class="holdings-thead-row border-b-2 border-slate-500 dark:border-slate-700 text-xs sm:text-sm font-black">
+                            <th class="py-3.5 px-3">التاريخ</th>
+                            <th class="py-3.5 px-3">النوع</th>
+                            <th class="py-3.5 px-3">الشركة</th>
+                            <th class="py-3.5 px-3">عدد الأسهم</th>
+                            <th class="py-3.5 px-3">السعر</th>
+                            <th class="py-3.5 px-3">الرسوم</th>
+                            <th class="py-3.5 px-3">الإجمالي</th>
+                            <th class="py-3.5 px-3 text-center">صورة الدفتر</th>
+                            <th class="py-3.5 px-3 text-center">إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logs-table-body" class="text-sm font-bold"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 4. التوزيعات النقدية -->
+        <section id="tab-dividends" class="tab-panel hidden space-y-5">
+            <div class="card-box rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-black">التوزيعات النقدية</h2>
+                    <p class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-400">إضافة وتعديل وحذف التوزيعات النقدية بنظام التسطير بألوان مختلفة</p>
+                </div>
+                <div class="px-4 py-2.5 rounded-xl bg-amber-100 dark:bg-amber-950 border-2 border-amber-500 dark:border-amber-700 text-sm sm:text-base font-black text-amber-950 dark:text-amber-200 tabular-nums">
+                    إجمالي التوزيعات المستلمة: <span id="div-tab-total-paid">0.00</span> ر.س
+                </div>
+            </div>
+
+            <form onsubmit="handleDividendSubmit(event)" class="card-box rounded-2xl p-5 space-y-4">
+                <h3 class="text-base font-black">إضافة توزيع نقدي جديد</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                    <div>
+                        <label for="div-symbol" class="block text-xs font-black mb-1">الشركة</label>
+                        <select id="div-symbol" required class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold"></select>
+                    </div>
+                    <div>
+                        <label for="div-record-date" class="block text-xs font-black mb-1">تاريخ الاستحقاق</label>
+                        <input type="date" id="div-record-date" required class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold">
+                    </div>
+                    <div>
+                        <label for="div-pay-date" class="block text-xs font-black mb-1">تاريخ الصرف</label>
+                        <input type="date" id="div-pay-date" required class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold">
+                    </div>
+                    <div>
+                        <label for="div-eligible-shares" class="block text-xs font-black mb-1">الأسهم المستحقة</label>
+                        <input type="number" step="any" min="0.0001" id="div-eligible-shares" required class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold tabular-nums">
+                    </div>
+                    <div>
+                        <label for="div-per-share" class="block text-xs font-black mb-1">التوزيع للسهم (ر.س)</label>
+                        <input type="number" step="any" min="0.0001" id="div-per-share" required class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold tabular-nums">
+                    </div>
+                    <div>
+                        <label for="div-status" class="block text-xs font-black mb-1">الحالة</label>
+                        <select id="div-status" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold">
+                            <option value="paid">مستلم / معتمد</option>
+                            <option value="announced">معلن / بانتظار الصرف</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-black shadow-sm transition-colors cursor-pointer">
+                    + حفظ التوزيع النقدي
+                </button>
+            </form>
+
+            <div class="card-box rounded-2xl overflow-x-auto">
+                <table class="zebra-table w-full text-right border-collapse min-w-[760px]">
+                    <thead>
+                        <tr class="holdings-thead-row border-b-2 border-slate-500 dark:border-slate-700 text-xs sm:text-sm font-black">
+                            <th class="py-3.5 px-3">الشركة</th>
+                            <th class="py-3.5 px-3">تاريخ الاستحقاق</th>
+                            <th class="py-3.5 px-3">تاريخ الصرف</th>
+                            <th class="py-3.5 px-3">الأسهم المستحقة</th>
+                            <th class="py-3.5 px-3">للسهم</th>
+                            <th class="py-3.5 px-3">الإجمالي</th>
+                            <th class="py-3.5 px-3">الحالة</th>
+                            <th class="py-3.5 px-3 text-center">إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dividends-table-body" class="text-sm font-bold"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 5. مقارنة الشركات -->
+        <section id="tab-analysis" class="tab-panel hidden space-y-5">
+            <div class="card-box rounded-2xl p-4 sm:p-5">
+                <h2 class="text-xl sm:text-2xl font-black">مقارنة الشركات</h2>
+                <p class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-400">مقارنة أداء الشركات المملوكة جنباً إلى جنب بنظام التسطير بألوان مختلفة</p>
+            </div>
+
+            <div class="card-box rounded-2xl overflow-x-auto">
+                <table class="zebra-table w-full text-right border-collapse min-w-[820px]">
+                    <thead>
+                        <tr class="holdings-thead-row border-b-2 border-slate-500 dark:border-slate-700 text-xs sm:text-sm font-black">
+                            <th class="py-3.5 px-3.5">الشركة / الرمز</th>
+                            <th class="py-3.5 px-3">الوزن في المحفظة</th>
+                            <th class="py-3.5 px-3">المبلغ المستثمر</th>
+                            <th class="py-3.5 px-3">القيمة الحالية</th>
+                            <th class="py-3.5 px-3">ربح/خسارة السعر</th>
+                            <th class="py-3.5 px-3">التوزيعات المستلمة</th>
+                            <th class="py-3.5 px-3">العائد الشامل مع التوزيعات</th>
+                            <th class="py-3.5 px-3">عائد التوزيعات %</th>
+                        </tr>
+                    </thead>
+                    <tbody id="compare-holdings-table-body" class="text-sm font-bold"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 6. المراجعة بالصور (صور الدفتر) -->
+        <section id="tab-notebook" class="tab-panel hidden space-y-5">
+            <div class="card-box rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-black">📷 المراجعة بالصور</h2>
+                    <p class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-400">معرض ورفع صور الدفتر للمراجعة وتفريغ الصفقات والتوزيعات منها مباشرة</p>
+                </div>
+                <label class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-sm cursor-pointer">
+                    + رفع / التقاط صورة من الدفتر
+                    <input type="file" id="notebook-upload-input" accept="image/*" multiple class="hidden" onchange="handleNotebookPhotoUpload(event)">
+                </label>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-7 card-box rounded-2xl p-4 sm:p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base sm:text-lg font-black">معاينة صفحة الدفتر</h3>
+                        <button type="button" id="delete-active-photo-btn" onclick="confirmDeleteActivePhoto()" class="hidden px-3 py-1.5 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-200 border border-rose-400 text-xs font-black cursor-pointer">
+                            🗑️ حذف الصورة الحالية
+                        </button>
+                    </div>
+                    <div id="notebook-active-viewer" class="sub-box rounded-xl min-h-[260px] flex flex-col items-center justify-center p-4 text-center overflow-hidden">
+                        <p class="text-sm font-bold text-slate-600 dark:text-slate-400">لم يتم رفع أي صورة من الدفتر بعد. اضغط «+ رفع / التقاط صورة من الدفتر» للبدء.</p>
+                    </div>
+                    <div id="notebook-gallery-thumbs" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
+                </div>
+
+                <div class="lg:col-span-5 space-y-4">
+                    <form onsubmit="handleQuickNotebookTxSubmit(event)" class="card-box rounded-2xl p-4 sm:p-5 space-y-3.5">
+                        <h3 class="text-base sm:text-lg font-black text-emerald-700 dark:text-emerald-400">تفريغ صفقة شراء/بيع من الصورة</h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="nb-tx-type" class="block text-xs font-black mb-1">النوع</label>
+                                <select id="nb-tx-type" class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold">
+                                    <option value="buy">شراء</option>
+                                    <option value="sell">بيع</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="nb-tx-date" class="block text-xs font-black mb-1">التاريخ</label>
+                                <input type="date" id="nb-tx-date" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold">
+                            </div>
+                            <div>
+                                <label for="nb-tx-symbol" class="block text-xs font-black mb-1">رمز الشركة</label>
+                                <input type="text" id="nb-tx-symbol" required placeholder="2010" class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold">
+                            </div>
+                            <div>
+                                <label for="nb-tx-name" class="block text-xs font-black mb-1">اسم الشركة</label>
+                                <input type="text" id="nb-tx-name" required placeholder="سابك" class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold">
+                            </div>
+                            <div>
+                                <label for="nb-tx-shares" class="block text-xs font-black mb-1">عدد الأسهم</label>
+                                <input type="number" step="any" min="0.0001" id="nb-tx-shares" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold tabular-nums">
+                            </div>
+                            <div>
+                                <label for="nb-tx-price" class="block text-xs font-black mb-1">السعر (ر.س)</label>
+                                <input type="number" step="any" min="0.0001" id="nb-tx-price" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold tabular-nums">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black cursor-pointer">
+                            + حفظ الصفقة وربطها بالصورة الحالية
+                        </button>
+                    </form>
+
+                    <form onsubmit="handleQuickNotebookDivSubmit(event)" class="card-box rounded-2xl p-4 sm:p-5 space-y-3.5">
+                        <h3 class="text-base sm:text-lg font-black text-amber-700 dark:text-amber-400">تفريغ توزيع نقدي من الصورة</h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="col-span-2">
+                                <label for="nb-div-symbol" class="block text-xs font-black mb-1">الشركة</label>
+                                <select id="nb-div-symbol" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold"></select>
+                            </div>
+                            <div>
+                                <label for="nb-div-date" class="block text-xs font-black mb-1">تاريخ الاستحقاق</label>
+                                <input type="date" id="nb-div-date" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold">
+                            </div>
+                            <div>
+                                <label for="nb-div-shares" class="block text-xs font-black mb-1">الأسهم المستحقة</label>
+                                <input type="number" step="any" min="0.0001" id="nb-div-shares" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold tabular-nums">
+                            </div>
+                            <div class="col-span-2">
+                                <label for="nb-div-pershare" class="block text-xs font-black mb-1">التوزيع للسهم (ر.س)</label>
+                                <input type="number" step="any" min="0.0001" id="nb-div-pershare" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm font-bold tabular-nums">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-black cursor-pointer">
+                            + حفظ التوزيع النقدي
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- نافذة تفاصيل الشركة الشاملة -->
+    <div id="company-detail-modal" class="fixed inset-0 z-[70] hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="card-box rounded-2xl max-w-4xl w-full p-5 sm:p-6 border-2 border-slate-500 dark:border-slate-700 shadow-2xl space-y-5 my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-300 dark:border-slate-800 pb-3.5">
+                <div>
+                    <h3 id="detail-modal-title" class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">تفاصيل الشركة</h3>
+                    <p id="detail-modal-subtitle" class="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-400">المؤشرات الثمانية الكاملة وسجل تواريخ البيع والشراء والتوزيعات النقدية</p>
+                </div>
+                <button type="button" onclick="closeCompanyDetailModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-sm font-black cursor-pointer">
+                    ✕ إغلاق
+                </button>
+            </div>
+
+            <!-- المؤشرات الثمانية الكاملة -->
+            <div class="space-y-2">
+                <h4 class="text-sm sm:text-base font-black">المؤشرات الثمانية الكاملة للشركة</h4>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <div class="horizontal-zebra-row-white rounded-xl border border-slate-400 dark:border-slate-700 p-3.5 space-y-1">
+                        <span class="text-xs font-black opacity-75">1. عدد الأسهم</span>
+                        <div id="detail-stat-shares" class="text-lg sm:text-xl font-black tabular-nums">0</div>
+                    </div>
+                    <div class="horizontal-zebra-row-gray rounded-xl border border-slate-400 dark:border-slate-700 p-3.5 space-y-1">
+                        <span class="text-xs font-black opacity-75">2. متوسط التكلفة</span>
+                        <div id="detail-stat-avg-cost" class="text-lg sm:text-xl font-black tabular-nums">0.00 ر.س</div>
+                    </div>
+                    <div class="horizontal-zebra-row-white rounded-xl border border-slate-400 dark:border-slate-700 p-3.5 space-y-1">
+                        <span class="text-xs font-black opacity-75">3. المبلغ المستثمر</span>
+                        <div id="detail-stat-invested" class="text-lg sm:text-xl font-black tabular-nums">0.00 ر.س</div>
+                    </div>
+                    <div class="horizontal-zebra-row-gray rounded-xl border border-slate-400 dark:border-slate-700 p-3.5 space-y-1.5">
+                        <label for="detail-modal-price-input" class="block text-xs font-black opacity-75">4. تعديل السعر الحالي (ر.س)</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" step="any" min="0.0001" id="detail-modal-price-input" onchange="saveModalInstantPrice(this.value)" onkeydown="if(event.key==='Enter') saveModalInstantPrice(this.value)" class="w-full px-2.5 py-1.5 rounded-lg border-2 border-emerald-600 bg-white dark:bg-slate-900 font-black text-sm tabular-nums">
+                            <button type="button" onclick="saveModalInstantPrice()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shrink-0 cursor-pointer">تحديث</button>
+                        </div>
+                    </div>
+                    <div class="horizontal-zebra-row-gray rounded-xl border border-slate-400 dark:border-slate-700 p-3.5 space-y-1">
+                        <span class="text-xs font-black opacity-75">5. القيمة الحالية</span>
+                        <div id="detail-stat-market-value" class="text-lg sm:text-xl font-black tabular-nums">0.00 ر.س</div>
+                    </div>
+                    <div class="horizontal-zebra-row-white rounded-xl border border-slate-400 dark:border-slate-700 p-3.5 space-y-1">
+                        <span class="text-xs font-black opacity-75">6. ربح / خسارة السعر</span>
+                        <div id="detail-modal-price-pnl" class="text-base sm:text-lg font-black tabular-nums">0.00 ر.س</div>
+                        <div id="detail-modal-price-pnl-pct" class="text-xs font-black tabular-nums">0.00%</div>
+                    </div>
+                    <div class="horizontal-zebra-row-gray rounded-xl border border-slate-400 dark:border-slate-700 p-3.5 space-y-1">
+                        <span class="text-xs font-black opacity-75">7. مجموع الربح/الخسارة مع التوزيعات</span>
+                        <div id="detail-modal-total-pnl" class="text-base sm:text-lg font-black tabular-nums">0.00 ر.س</div>
+                        <div id="detail-modal-total-pnl-pct" class="text-xs font-black tabular-nums">0.00%</div>
+                    </div>
+                    <div class="horizontal-zebra-row-white rounded-xl border border-slate-400 dark:border-slate-700 p-3.5 space-y-1">
+                        <span class="text-xs font-black opacity-75">8. نسب التوزيعات</span>
+                        <div id="detail-modal-div-invested" class="text-xs font-black text-amber-800 dark:text-amber-400 tabular-nums">من المستثمر: 0.00%</div>
+                        <div id="detail-modal-div-current" class="text-xs font-black text-amber-900 dark:text-amber-300 tabular-nums">من الحالي: 0.00%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- سجل تواريخ الشركة الكامل -->
+            <div class="space-y-3">
+                <h4 class="text-base font-black">سجل تواريخ الشركة الكامل (الشراء والبيع والتوزيعات النقدية)</h4>
+                <div id="detail-modal-records-list" class="space-y-2 text-xs sm:text-sm font-bold"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تعديل عملية -->
+    <div id="edit-tx-modal" class="fixed inset-0 z-[75] hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <form onsubmit="handleEditTxSubmit(event)" class="card-box rounded-2xl max-w-md w-full p-5 sm:p-6 border-2 border-slate-500 dark:border-slate-700 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-300 dark:border-slate-800 pb-3">
+                <h3 class="text-lg font-black">تعديل العملية</h3>
+                <button type="button" onclick="closeEditTxModal()" class="text-slate-600 hover:text-slate-900 font-black text-lg cursor-pointer">✕</button>
+            </div>
+            <input type="hidden" id="edit-tx-id">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="edit-tx-type" class="block text-xs font-black mb-1">النوع</label>
+                    <select id="edit-tx-type" class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+                        <option value="buy">شراء</option>
+                        <option value="sell">بيع</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="edit-tx-date" class="block text-xs font-black mb-1">التاريخ</label>
+                    <input type="date" id="edit-tx-date" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+                </div>
+                <div>
+                    <label for="edit-tx-shares" class="block text-xs font-black mb-1">عدد الأسهم</label>
+                    <input type="number" step="any" min="0.0001" id="edit-tx-shares" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold tabular-nums">
+                </div>
+                <div>
+                    <label for="edit-tx-price" class="block text-xs font-black mb-1">السعر (ر.س)</label>
+                    <input type="number" step="any" min="0.0001" id="edit-tx-price" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold tabular-nums">
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="edit-tx-fees" class="block text-xs font-black mb-1">الرسوم / العمولات (ر.س)</label>
+                    <input type="number" step="any" min="0" id="edit-tx-fees" class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold tabular-nums">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeEditTxModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-sm font-black cursor-pointer">إلغاء</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black cursor-pointer">حفظ التعديل</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- نافذة تعديل توزيع نقدي -->
+    <div id="edit-div-modal" class="fixed inset-0 z-[75] hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <form onsubmit="handleEditDivSubmit(event)" class="card-box rounded-2xl max-w-md w-full p-5 sm:p-6 border-2 border-slate-500 dark:border-slate-700 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-300 dark:border-slate-800 pb-3">
+                <h3 class="text-lg font-black">تعديل التوزيع النقدي</h3>
+                <button type="button" onclick="closeEditDivModal()" class="text-slate-600 hover:text-slate-900 font-black text-lg cursor-pointer">✕</button>
+            </div>
+            <input type="hidden" id="edit-div-id">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="edit-div-record-date" class="block text-xs font-black mb-1">تاريخ الاستحقاق</label>
+                    <input type="date" id="edit-div-record-date" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+                </div>
+                <div>
+                    <label for="edit-div-pay-date" class="block text-xs font-black mb-1">تاريخ الصرف</label>
+                    <input type="date" id="edit-div-pay-date" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+                </div>
+                <div>
+                    <label for="edit-div-shares" class="block text-xs font-black mb-1">الأسهم المستحقة</label>
+                    <input type="number" step="any" min="0.0001" id="edit-div-shares" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold tabular-nums">
+                </div>
+                <div>
+                    <label for="edit-div-pershare" class="block text-xs font-black mb-1">التوزيع للسهم (ر.س)</label>
+                    <input type="number" step="any" min="0.0001" id="edit-div-pershare" required class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold tabular-nums">
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="edit-div-status" class="block text-xs font-black mb-1">الحالة</label>
+                    <select id="edit-div-status" class="w-full px-3 py-2 rounded-xl border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+                        <option value="paid">مستلم / معتمد</option>
+                        <option value="announced">معلن / بانتظار الصرف</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeEditDivModal()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-sm font-black cursor-pointer">إلغاء</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-black cursor-pointer">حفظ التعديل</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- نافذة التأكيد المخصصة -->
+    <div id="confirm-modal" class="fixed inset-0 z-[85] hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="card-box rounded-2xl max-w-md w-full p-6 border-2 border-slate-500 dark:border-slate-700 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 flex items-center justify-center text-xl font-black shrink-0">⚠️</span>
+                <h3 id="confirm-modal-title" class="text-lg font-black text-slate-900 dark:text-white">تأكيد الإجراء</h3>
+            </div>
+            <p id="confirm-modal-message" class="text-sm sm:text-base font-bold text-slate-700 dark:text-slate-300 leading-relaxed">هل أنت متأكد من تنفيذ هذا الإجراء؟</p>
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 border border-slate-400 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm font-black cursor-pointer">
+                    إلغاء
+                </button>
+                <button type="button" id="confirm-modal-yes-btn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm cursor-pointer">
+                    تأكيد والتنفيذ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة النسخ الاحتياطي وتصفير المحفظة -->
+    <div id="backup-modal" class="fixed inset-0 z-[80] hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="card-box rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 border-2 border-slate-500 dark:border-slate-700">
+            <div class="flex justify-between items-center border-b border-slate-300 dark:border-slate-800 pb-3">
+                <h3 class="text-lg font-black">النسخ الاحتياطي وتصفير المحفظة</h3>
+                <button type="button" onclick="closeBackupModal()" class="text-slate-600 hover:text-slate-900 dark:hover:text-slate-200 font-black text-lg cursor-pointer">✕</button>
+            </div>
+            <p class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-400 leading-relaxed">
+                بياناتك تُحفظ تلقائياً في المتصفح ورابط الصفحة عبر طبقات متزامنة. يمكنك أيضاً تصدير أو استيراد ملف JSON أو تصفير المحفظة من هنا:
+            </p>
+            <div class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button type="button" onclick="downloadJsonBackup()" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-black cursor-pointer">
+                        💾 تصدير ملف JSON
+                    </button>
+                    <label class="py-3 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border-2 border-slate-400 dark:border-slate-700 text-center text-xs sm:text-sm font-black cursor-pointer">
+                        📂 استيراد ملف JSON
+                        <input type="file" accept=".json,application/json" class="hidden" onchange="restoreJsonBackup(event)">
+                    </label>
+                </div>
+
+                <div class="sub-box rounded-xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <label for="quick-save-code-box" class="text-xs font-black">كود البيانات (JSON):</label>
+                        <button type="button" onclick="copyQuickSaveCode()" class="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-amber-400 text-white dark:text-slate-950 text-xs font-black cursor-pointer">
+                            📋 نسخ الكود
+                        </button>
+                    </div>
+                    <textarea id="quick-save-code-box" rows="3" placeholder="الصق كود JSON هنا ثم اضغط استعادة..." class="w-full p-2.5 rounded-lg border-2 border-slate-400 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono" dir="ltr"></textarea>
+                    <button type="button" onclick="restoreFromQuickSaveCode()" class="w-full py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-black cursor-pointer">
+                        ⚡ استعادة المحفظة من الكود الملصق
+                    </button>
+                </div>
+
+                <div class="pt-1 border-t border-slate-300 dark:border-slate-800">
+                    <button type="button" onclick="confirmResetEmptyPortfolio()" class="w-full py-2.5 px-4 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950 dark:hover:bg-rose-900 text-rose-900 dark:text-rose-200 border border-rose-400 dark:border-rose-700 text-xs sm:text-sm font-black cursor-pointer">
+                        🗑️ تصفير المحفظة بالكامل (0 شركات)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تكبير صورة الدفتر -->
+    <div id="photo-lightbox-modal" class="fixed inset-0 z-[90] hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closePhotoLightbox()">
+        <div class="max-w-4xl w-full bg-white dark:bg-slate-900 rounded-2xl p-3 border-2 border-slate-400 space-y-2" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center px-2">
+                <span id="lightbox-caption" class="text-sm font-black">معاينة صورة الدفتر</span>
+                <button type="button" onclick="closePhotoLightbox()" class="px-3 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-xs font-black cursor-pointer">✕ إغلاق</button>
+            </div>
+            <img id="lightbox-img" src="" alt="صورة الدفتر" class="w-full max-h-[80vh] object-contain rounded-xl bg-slate-100 dark:bg-slate-950">
+        </div>
+    </div>
+
+    <!-- إشعار عائم (Toast) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[95] hidden px-5 py-3 rounded-xl bg-slate-900 dark:bg-emerald-600 text-white text-sm font-black shadow-xl transition-all"></div>
+
+    <script>
+        const STORAGE_KEY = 'mahfazati_tadawul_clean_v6';
+        const WINDOW_NAME_PREFIX = 'MAHFAZATI_TADAWUL_CLEAN_V6::';
+        const HASH_PREFIX = '#data=';
+        const IDB_NAME = 'MahfazatiTadawulDB_v6';
+        const IDB_STORE = 'portfolioStore';
+
+        const EMPTY_PORTFOLIO_DATA = {
+            transactions: [],
+            dividends: [],
+            prices: {},
+            notebookPhotos: []
+        };
+
+        let appState = {
+            transactions: [],
+            dividends: [],
+            prices: {},
+            notebookPhotos: []
+        };
+
+        let undoStack = [];
+        let redoStack = [];
+        let pendingConfirmCallback = null;
+        let currentDetailSymbol = null;
+        let activeNotebookPhotoId = null;
+
+        // ضغط وقراءة صور الدفتر
+        function compressImageFile(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxDim = 960;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) {
+                                h = Math.round((h * maxDim) / w);
+                                w = maxDim;
+                            } else {
+                                w = Math.round((w * maxDim) / h);
+                                h = maxDim;
+                            }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', 0.68));
+                    };
+                    img.onerror = () => resolve(null);
+                    img.src = ev.target.result;
+                };
+                reader.onerror = () => resolve(null);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function openPhotoLightbox(dataUrl, caption) {
+            if (!dataUrl) return;
+            document.getElementById('lightbox-img').src = dataUrl;
+            document.getElementById('lightbox-caption').textContent = caption || 'معاينة صورة الدفتر';
+            document.getElementById('photo-lightbox-modal').classList.remove('hidden');
+        }
+
+        function closePhotoLightbox() {
+            document.getElementById('photo-lightbox-modal').classList.add('hidden');
+        }
+
+        // الترميز والحفظ التلقائي متعدد الطبقات
+        function encodeBase64Utf8(str) {
+            try {
+                const bytes = new TextEncoder().encode(str);
+                let binary = '';
+                for (let i = 0; i < bytes.length; i++) {
+                    binary += String.fromCharCode(bytes[i]);
+                }
+                return btoa(binary);
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function decodeBase64Utf8(b64) {
+            try {
+                const binary = atob(b64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                return new TextDecoder().decode(bytes);
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function pulseSaveBadge() {
+            const badge = document.getElementById('save-status-badge');
+            if (!badge) return;
+            badge.innerHTML = '<span>جاري الحفظ...</span>';
+            clearTimeout(window._saveBadgeTimer);
+            window._saveBadgeTimer = setTimeout(() => {
+                badge.innerHTML = '<span>محفوظ تلقائياً ✓</span>';
+            }, 300);
+        }
+
+        function writeToIndexedDB(payloadObj) {
+            try {
+                if (!window.indexedDB) return;
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = (ev) => {
+                    const db = ev.target.result;
+                    if (!db.objectStoreNames.contains(IDB_STORE)) {
+                        db.createObjectStore(IDB_STORE);
+                    }
+                };
+                req.onsuccess = (ev) => {
+                    try {
+                        const db = ev.target.result;
+                        const tx = db.transaction(IDB_STORE, 'readwrite');
+                        tx.objectStore(IDB_STORE).put(payloadObj, STORAGE_KEY);
+                    } catch (e) {}
+                };
+            } catch (e) {}
+        }
+
+        function readFromIndexedDB() {
+            return new Promise((resolve) => {
+                try {
+                    if (!window.indexedDB) {
+                        resolve(null);
+                        return;
+                    }
+                    const req = indexedDB.open(IDB_NAME, 1);
+                    req.onupgradeneeded = (ev) => {
+                        const db = ev.target.result;
+                        if (!db.objectStoreNames.contains(IDB_STORE)) {
+                            db.createObjectStore(IDB_STORE);
+                        }
+                    };
+                    req.onsuccess = (ev) => {
+                        try {
+                            const db = ev.target.result;
+                            const tx = db.transaction(IDB_STORE, 'readonly');
+                            const getReq = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+                            getReq.onsuccess = () => resolve(getReq.result || null);
+                            getReq.onerror = () => resolve(null);
+                        } catch (e) {
+                            resolve(null);
+                        }
+                    };
+                    req.onerror = () => resolve(null);
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        }
+
+        function saveState(stateObj) {
+            try {
+                const now = Date.now();
+                stateObj._updatedAt = now;
+                const payloadObj = {
+                    transactions: Array.isArray(stateObj.transactions) ? stateObj.transactions : [],
+                    dividends: Array.isArray(stateObj.dividends) ? stateObj.dividends : [],
+                    prices: stateObj.prices && typeof stateObj.prices === 'object' ? stateObj.prices : {},
+                    notebookPhotos: Array.isArray(stateObj.notebookPhotos) ? stateObj.notebookPhotos : [],
+                    _updatedAt: now
+                };
+                const payload = JSON.stringify(payloadObj);
+
+                writeToIndexedDB(payloadObj);
+                try { localStorage.setItem(STORAGE_KEY, payload); } catch (e) {}
+                try { sessionStorage.setItem(STORAGE_KEY, payload); } catch (e) {}
+                try { window.name = WINDOW_NAME_PREFIX + payload; } catch (e) {}
+                try {
+                    const litePayload = JSON.stringify({
+                        transactions: payloadObj.transactions.map(t => ({ ...t, photoDataUrl: null })),
+                        dividends: payloadObj.dividends,
+                        prices: payloadObj.prices,
+                        _updatedAt: now
+                    });
+                    const encoded = encodeBase64Utf8(litePayload);
+                    if (encoded && encoded.length < 32000) {
+                        history.replaceState(null, '', HASH_PREFIX + encoded);
+                    }
+                } catch (e) {}
+
+                pulseSaveBadge();
+            } catch (e) {}
+        }
+
+        function parseStoredCandidate(raw) {
+            if (!raw) return null;
+            try {
+                const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+                if (parsed && Array.isArray(parsed.transactions)) {
+                    return {
+                        transactions: parsed.transactions || [],
+                        dividends: Array.isArray(parsed.dividends) ? parsed.dividends : [],
+                        prices: parsed.prices && typeof parsed.prices === 'object' ? parsed.prices : {},
+                        notebookPhotos: Array.isArray(parsed.notebookPhotos) ? parsed.notebookPhotos : [],
+                        _updatedAt: Number(parsed._updatedAt) || 0
+                    };
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function loadStateSync() {
+            const candidates = [];
+
+            try {
+                if (typeof window.location.hash === 'string' && window.location.hash.startsWith(HASH_PREFIX)) {
+                    const b64 = window.location.hash.slice(HASH_PREFIX.length);
+                    const decoded = decodeBase64Utf8(b64);
+                    const hObj = parseStoredCandidate(decoded);
+                    if (hObj) candidates.push(hObj);
+                }
+            } catch (e) {}
+
+            try {
+                const ls = parseStoredCandidate(localStorage.getItem(STORAGE_KEY));
+                if (ls) candidates.push(ls);
+            } catch (e) {}
+
+            try {
+                const ss = parseStoredCandidate(sessionStorage.getItem(STORAGE_KEY));
+                if (ss) candidates.push(ss);
+            } catch (e) {}
+
+            try {
+                if (typeof window.name === 'string' && window.name.startsWith(WINDOW_NAME_PREFIX)) {
+                    const wn = parseStoredCandidate(window.name.slice(WINDOW_NAME_PREFIX.length));
+                    if (wn) candidates.push(wn);
+                }
+            } catch (e) {}
+
+            candidates.sort((a, b) => (b._updatedAt || 0) - (a._updatedAt || 0));
+            return candidates.length > 0 ? candidates[0] : JSON.parse(JSON.stringify(EMPTY_PORTFOLIO_DATA));
+        }
+
+        // أدوات التنسيق والإشعارات
+        function formatNum(num) {
+            const n = Number(num);
+            if (!isFinite(n)) return '0.00';
+            return n.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function formatSignedNum(num) {
+            const n = Number(num) || 0;
+            const sign = n > 0 ? '+' : '';
+            return sign + formatNum(n);
+        }
+
+        function formatSignedPct(pct) {
+            const n = Number(pct) || 0;
+            const sign = n > 0 ? '+' : '';
+            return sign + n.toFixed(2) + '%';
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                el.classList.add('hidden');
+            }, 2600);
+        }
+
+        // نوافذ التأكيد المخصصة
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-modal-title').textContent = title;
+            document.getElementById('confirm-modal-message').textContent = message;
+            pendingConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            pendingConfirmCallback = null;
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        // التراجع والإعادة
+        function cloneState(obj) {
+            return JSON.parse(JSON.stringify(obj));
+        }
+
+        function pushUndoSnapshot(actionLabel = '') {
+            undoStack.push({
+                label: actionLabel,
+                state: cloneState(appState)
+            });
+            if (undoStack.length > 50) undoStack.shift();
+            redoStack = [];
+            updateHistoryButtonsUI();
+        }
+
+        function undoAction() {
+            if (undoStack.length === 0) return;
+            const prev = undoStack.pop();
+            redoStack.push({
+                label: prev.label,
+                state: cloneState(appState)
+            });
+            appState = cloneState(prev.state);
+            saveState(appState);
+            renderAll();
+            updateHistoryButtonsUI();
+            showToast(`↩ تم التراجع${prev.label ? ' عن: ' + prev.label : ''}`);
+        }
+
+        function redoAction() {
+            if (redoStack.length === 0) return;
+            const next = redoStack.pop();
+            undoStack.push({
+                label: next.label,
+                state: cloneState(appState)
+            });
+            appState = cloneState(next.state);
+            saveState(appState);
+            renderAll();
+            updateHistoryButtonsUI();
+            showToast(`↪ تمت الإعادة${next.label ? ': ' + next.label : ''}`);
+        }
+
+        function updateHistoryButtonsUI() {
+            const canUndo = undoStack.length > 0;
+            const canRedo = redoStack.length > 0;
+            const topUndo = document.getElementById('top-undo-btn');
+            const topRedo = document.getElementById('top-redo-btn');
+            if (topUndo) topUndo.disabled = !canUndo;
+            if (topRedo) topRedo.disabled = !canRedo;
+            const uCount = document.getElementById('top-undo-count');
+            const rCount = document.getElementById('top-redo-count');
+            if (uCount) uCount.textContent = String(undoStack.length);
+            if (rCount) rCount.textContent = String(redoStack.length);
+        }
+
+        function confirmResetEmptyPortfolio() {
+            closeBackupModal();
+            openConfirmModal(
+                'تأكيد تصفير المحفظة بالكامل',
+                'هل تريد حذف جميع الشركات والعمليات والتوزيعات والبدء من الصفر (0 شركات)؟ يمكنك التراجع لاحقاً عبر زر التراجع ↩.',
+                () => {
+                    pushUndoSnapshot('تصفير المحفظة بالكامل');
+                    appState = JSON.parse(JSON.stringify(EMPTY_PORTFOLIO_DATA));
+                    currentDetailSymbol = null;
+                    activeNotebookPhotoId = null;
+                    document.getElementById('company-detail-modal').classList.add('hidden');
+                    saveState(appState);
+                    renderAll();
+                    showToast('تم تصفير المحفظة بالكامل ✅');
+                }
+            );
+        }
+
+        // حسابات المحفظة والشركات
+        function computePortfolioMetrics() {
+            const companies = {};
+            const sortedTx = [...appState.transactions].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+
+            for (const tx of sortedTx) {
+                const sym = String(tx.symbol || '').trim();
+                if (!sym) continue;
+                if (!companies[sym]) {
+                    companies[sym] = {
+                        symbol: sym,
+                        name: tx.name || sym,
+                        shares: 0,
+                        avgCost: 0,
+                        invested: 0,
+                        realizedPnl: 0,
+                        dividendsPaid: 0,
+                        txs: []
+                    };
+                }
+                const c = companies[sym];
+                if (tx.name) c.name = tx.name;
+                c.txs.push(tx);
+
+                const qty = Number(tx.shares) || 0;
+                const price = Number(tx.price) || 0;
+                const fees = Number(tx.fees) || 0;
+
+                if (tx.type === 'buy') {
+                    const totalCost = qty * price + fees;
+                    const newShares = c.shares + qty;
+                    c.invested += totalCost;
+                    c.shares = newShares;
+                    c.avgCost = newShares > 0 ? c.invested / newShares : 0;
+                } else if (tx.type === 'sell') {
+                    const soldQty = Math.min(qty, c.shares);
+                    const costBasis = soldQty * c.avgCost;
+                    const proceeds = soldQty * price - fees;
+                    c.realizedPnl += proceeds - costBasis;
+                    c.shares -= soldQty;
+                    c.invested = Math.max(0, c.shares * c.avgCost);
+                    if (c.shares <= 0.000001) {
+                        c.shares = 0;
+                        c.invested = 0;
+                        c.avgCost = 0;
+                    }
+                }
+            }
+
+            let totalDividendsPaid = 0;
+            for (const div of appState.dividends) {
+                if (div.status === 'paid') {
+                    const sym = String(div.symbol || '').trim();
+                    const amount = (Number(div.eligibleShares) || 0) * (Number(div.perShare) || 0);
+                    totalDividendsPaid += amount;
+                    if (companies[sym]) {
+                        companies[sym].dividendsPaid += amount;
+                    }
+                }
+            }
+
+            let totalMarketValue = 0;
+            let totalInvested = 0;
+            let totalShares = 0;
+            let totalRealizedPnl = 0;
+
+            const holdings = Object.values(companies).map(c => {
+                const currentPrice = appState.prices[c.symbol] !== undefined ? Number(appState.prices[c.symbol]) : c.avgCost;
+                const marketValue = c.shares * currentPrice;
+                const pricePnl = marketValue - c.invested;
+                const pricePnlPct = c.invested > 0 ? (pricePnl / c.invested) * 100 : 0;
+
+                const totalPnlWithDiv = pricePnl + c.realizedPnl + c.dividendsPaid;
+                const totalPnlWithDivPct = c.invested > 0 ? (totalPnlWithDiv / c.invested) * 100 : 0;
+
+                const divPctOfInvested = c.invested > 0 ? (c.dividendsPaid / c.invested) * 100 : 0;
+                const divPctOfCurrent = marketValue > 0 ? (c.dividendsPaid / marketValue) * 100 : 0;
+
+                totalMarketValue += marketValue;
+                totalInvested += c.invested;
+                totalShares += c.shares;
+                totalRealizedPnl += c.realizedPnl;
+
+                return {
+                    ...c,
+                    currentPrice,
+                    marketValue,
+                    pricePnl,
+                    pricePnlPct,
+                    totalPnlWithDiv,
+                    totalPnlWithDivPct,
+                    divPctOfInvested,
+                    divPctOfCurrent
+                };
+            });
+
+            const totalPricePnl = totalMarketValue - totalInvested;
+            const totalPricePnlPct = totalInvested > 0 ? (totalPricePnl / totalInvested) * 100 : 0;
+
+            const grandTotalPnlWithDiv = totalPricePnl + totalRealizedPnl + totalDividendsPaid;
+            const grandTotalPnlWithDivPct = totalInvested > 0 ? (grandTotalPnlWithDiv / totalInvested) * 100 : 0;
+
+            const portfolioDivPctInvested = totalInvested > 0 ? (totalDividendsPaid / totalInvested) * 100 : 0;
+            const portfolioDivPctCurrent = totalMarketValue > 0 ? (totalDividendsPaid / totalMarketValue) * 100 : 0;
+
+            return {
+                companies,
+                holdings,
+                totalMarketValue,
+                totalInvested,
+                totalShares,
+                totalPricePnl,
+                totalPricePnlPct,
+                totalDividendsPaid,
+                grandTotalPnlWithDiv,
+                grandTotalPnlWithDivPct,
+                portfolioDivPctInvested,
+                portfolioDivPctCurrent
+            };
+        }
+
+        // عرض البيانات في الواجهة
+        function renderAll() {
+            const m = computePortfolioMetrics();
+            document.getElementById('nav-tx-count').textContent = String(appState.transactions.length);
+            document.getElementById('nav-div-count').textContent = String(appState.dividends.length);
+            document.getElementById('nav-photo-count').textContent = String((appState.notebookPhotos || []).length);
+            document.getElementById('holdings-header-count').textContent = String(m.holdings.length);
+
+            renderDashboard(m);
+            renderSelectOptions(m);
+            renderLogs();
+            renderDividends();
+            renderCompareHoldings(m);
+            renderNotebookGallery();
+            if (currentDetailSymbol) {
+                renderCompanyDetailModal(m, currentDetailSymbol);
+            }
+        }
+
+        function renderDashboard(m) {
+            document.getElementById('dash-market-value').textContent = `${formatNum(m.totalMarketValue)} ر.س`;
+            document.getElementById('dash-holdings-count').textContent = `إجمالي الأسهم المملوكة: ${m.totalShares} سهم`;
+            document.getElementById('dash-invested-total').textContent = `${formatNum(m.totalInvested)} ر.س`;
+            document.getElementById('dash-avg-cost-note').textContent = `عدد الشركات المملوكة: ${m.holdings.length}`;
+
+            const pricePnlEl = document.getElementById('dash-price-pnl');
+            const pricePnlPctEl = document.getElementById('dash-price-pnl-pct');
+            const pnlColor = m.totalPricePnl >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+            pricePnlEl.className = `text-2xl sm:text-3xl font-black tabular-nums ${pnlColor}`;
+            pricePnlPctEl.className = `text-sm sm:text-base font-black tabular-nums ${pnlColor}`;
+            pricePnlEl.textContent = `${formatSignedNum(m.totalPricePnl)} ر.س`;
+            pricePnlPctEl.textContent = formatSignedPct(m.totalPricePnlPct);
+
+            const totalWithDivEl = document.getElementById('dash-total-with-div');
+            const totalWithDivPctEl = document.getElementById('dash-total-with-div-pct');
+            const totalColor = m.grandTotalPnlWithDiv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+            totalWithDivEl.className = `text-2xl sm:text-3xl font-black tabular-nums ${totalColor}`;
+            totalWithDivPctEl.className = `text-sm sm:text-base font-black tabular-nums ${totalColor}`;
+            totalWithDivEl.textContent = `${formatSignedNum(m.grandTotalPnlWithDiv)} ر.س`;
+            totalWithDivPctEl.textContent = formatSignedPct(m.grandTotalPnlWithDivPct);
+
+            document.getElementById('dash-div-from-invested-pct').textContent = `${m.portfolioDivPctInvested.toFixed(2)}%`;
+            document.getElementById('dash-div-from-invested-amt').textContent = `إجمالي التوزيعات: ${formatNum(m.totalDividendsPaid)} ر.س`;
+
+            document.getElementById('dash-div-from-current-pct').textContent = `${m.portfolioDivPctCurrent.toFixed(2)}%`;
+            document.getElementById('dash-div-from-current-amt').textContent = `إجمالي التوزيعات: ${formatNum(m.totalDividendsPaid)} ر.س`;
+
+            const tbody = document.getElementById('holdings-table-body');
+            if (m.holdings.length === 0) {
+                tbody.innerHTML = `
+                    <tr class="horizontal-zebra-row-white">
+                        <td colspan="9" class="py-10 px-4 text-center space-y-3">
+                            <p class="text-base sm:text-lg font-black text-slate-900 dark:text-slate-100">المحفظة فارغة حالياً (0 شركات · 0 عمليات · 0 توزيعات)</p>
+                            <p class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-300">ابدأ بإضافة أول عملية شراء لتظهر الشركة ومؤشراتها التسعة هنا فوراً</p>
+                            <div>
+                                <button type="button" onclick="switchTab('operations')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow-sm transition-colors cursor-pointer">
+                                    + أضف أول شركة الآن
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = m.holdings.map((h, idx) => {
+                const rowClass = idx % 2 === 0 ? 'horizontal-zebra-row-white' : 'horizontal-zebra-row-gray';
+                const pColor = h.pricePnl >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+                const tColor = h.totalPnlWithDiv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+                const safeSym = escapeHtml(h.symbol);
+
+                return `
+                    <tr class="${rowClass} transition-colors">
+                        <td class="py-4 px-3.5">
+                            <button type="button" onclick="openCompanyDetailModal('${safeSym}')" class="text-right group cursor-pointer">
+                                <div class="font-black text-base text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">${escapeHtml(h.name)}</div>
+                                <div class="text-xs font-extrabold text-slate-600 dark:text-slate-400 tabular-nums mt-0.5">رمز: ${safeSym} · عرض التفاصيل ←</div>
+                            </button>
+                        </td>
+                        <td class="py-4 px-3 tabular-nums font-black text-base">${h.shares}</td>
+                        <td class="py-4 px-3 tabular-nums font-black">${formatNum(h.avgCost)} ر.س</td>
+                        <td class="py-4 px-3 tabular-nums font-black">${formatNum(h.invested)} ر.س</td>
+                        <td class="py-4 px-3">
+                            <input type="number" step="any" min="0.0001" id="inline-price-${safeSym}" value="${h.currentPrice}" onchange="applyInstantInlinePrice('${safeSym}', this.value)" onkeydown="if(event.key==='Enter') applyInstantInlinePrice('${safeSym}', this.value)" class="w-28 px-2.5 py-2 rounded-lg border-2 border-emerald-600 bg-white dark:bg-slate-900 text-sm font-black tabular-nums focus:outline-none">
+                        </td>
+                        <td class="py-4 px-3 text-base font-black tabular-nums">${formatNum(h.marketValue)} ر.س</td>
+                        <td class="py-4 px-3 tabular-nums ${pColor}">
+                            <div class="font-black">${formatSignedNum(h.pricePnl)} ر.س</div>
+                            <div class="text-xs font-extrabold mt-0.5">${formatSignedPct(h.pricePnlPct)}</div>
+                        </td>
+                        <td class="py-4 px-3 tabular-nums ${tColor}">
+                            <div class="text-base font-black">${formatSignedNum(h.totalPnlWithDiv)} ر.س</div>
+                            <div class="text-sm font-black mt-0.5">${formatSignedPct(h.totalPnlWithDivPct)}</div>
+                        </td>
+                        <td class="py-4 px-3.5 tabular-nums text-xs sm:text-sm font-black text-amber-800 dark:text-amber-300 space-y-1">
+                            <div>المستثمر: ${h.divPctOfInvested.toFixed(2)}%</div>
+                            <div>الحالي: ${h.divPctOfCurrent.toFixed(2)}%</div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function applyInstantInlinePrice(symbol, rawValue) {
+            const input = document.getElementById(`inline-price-${symbol}`);
+            const val = rawValue !== undefined ? parseFloat(rawValue) : (input ? parseFloat(input.value) : NaN);
+            if (isNaN(val) || val <= 0) {
+                showToast('يرجى إدخال سعر صحيح أكبر من صفر');
+                return;
+            }
+            const oldVal = appState.prices[symbol] !== undefined ? Number(appState.prices[symbol]) : val;
+            if (Math.abs(oldVal - val) < 0.00001) return;
+            pushUndoSnapshot(`تحديث سعر ${symbol} إلى ${formatNum(val)}`);
+            appState.prices[symbol] = val;
+            saveState(appState);
+            renderAll();
+            showToast(`تم تحديث سعر ${symbol} إلى ${formatNum(val)} ر.س ✓`);
+        }
+
+        // نافذة تفاصيل الشركة الشاملة
+        function openCompanyDetailModal(symbol) {
+            currentDetailSymbol = symbol;
+            const m = computePortfolioMetrics();
+            renderCompanyDetailModal(m, symbol);
+            document.getElementById('company-detail-modal').classList.remove('hidden');
+        }
+
+        function closeCompanyDetailModal() {
+            currentDetailSymbol = null;
+            document.getElementById('company-detail-modal').classList.add('hidden');
+        }
+
+        function renderCompanyDetailModal(m, symbol) {
+            const h = m.holdings.find(item => String(item.symbol) === String(symbol));
+            if (!h) {
+                closeCompanyDetailModal();
+                return;
+            }
+
+            document.getElementById('detail-modal-title').textContent = `${h.name} (${h.symbol})`;
+            document.getElementById('detail-modal-subtitle').textContent = `المؤشرات الثمانية الكاملة وسجل تواريخ البيع والشراء والتوزيعات النقدية`;
+
+            document.getElementById('detail-stat-shares').textContent = `${h.shares} سهم`;
+            document.getElementById('detail-stat-avg-cost').textContent = `${formatNum(h.avgCost)} ر.س`;
+            document.getElementById('detail-stat-invested').textContent = `${formatNum(h.invested)} ر.س`;
+            document.getElementById('detail-modal-price-input').value = h.currentPrice;
+            document.getElementById('detail-stat-market-value').textContent = `${formatNum(h.marketValue)} ر.س`;
+
+            const pricePnlEl = document.getElementById('detail-modal-price-pnl');
+            const pricePnlPctEl = document.getElementById('detail-modal-price-pnl-pct');
+            const pColorClass = h.pricePnl >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+            pricePnlEl.className = `text-base sm:text-lg font-black tabular-nums ${pColorClass}`;
+            pricePnlPctEl.className = `text-xs font-black tabular-nums ${pColorClass}`;
+            pricePnlEl.textContent = `${formatSignedNum(h.pricePnl)} ر.س`;
+            pricePnlPctEl.textContent = formatSignedPct(h.pricePnlPct);
+
+            const totalPnlEl = document.getElementById('detail-modal-total-pnl');
+            const totalPnlPctEl = document.getElementById('detail-modal-total-pnl-pct');
+            const colorClass = h.totalPnlWithDiv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+            totalPnlEl.className = `text-base sm:text-lg font-black tabular-nums ${colorClass}`;
+            totalPnlPctEl.className = `text-xs font-black tabular-nums ${colorClass}`;
+            totalPnlEl.textContent = `${formatSignedNum(h.totalPnlWithDiv)} ر.س`;
+            totalPnlPctEl.textContent = formatSignedPct(h.totalPnlWithDivPct);
+
+            document.getElementById('detail-modal-div-invested').textContent = `من المستثمر: ${formatNum(h.dividendsPaid)} ر.س (${h.divPctOfInvested.toFixed(2)}%)`;
+            document.getElementById('detail-modal-div-current').textContent = `من الحالي: ${formatNum(h.dividendsPaid)} ر.س (${h.divPctOfCurrent.toFixed(2)}%)`;
+
+            const listEl = document.getElementById('detail-modal-records-list');
+            const compTx = appState.transactions
+                .filter(t => String(t.symbol) === String(symbol))
+                .map(t => ({ kind: 'tx', sortDate: String(t.date || ''), raw: t }));
+            const compDiv = appState.dividends
+                .filter(d => String(d.symbol) === String(symbol))
+                .map(d => ({ kind: 'div', sortDate: String(d.recordDate || ''), raw: d }));
+
+            const combinedRecords = [...compTx, ...compDiv].sort((a, b) => a.sortDate.localeCompare(b.sortDate));
+
+            if (combinedRecords.length === 0) {
+                listEl.innerHTML = '<p class="p-4 text-slate-600 horizontal-zebra-row-white rounded-xl">لا توجد صفقات أو توزيعات مسجلة لهذه الشركة بعد</p>';
+                return;
+            }
+
+            listEl.innerHTML = combinedRecords.map((item, idx) => {
+                const rowClass = idx % 2 === 0 ? 'horizontal-zebra-row-white' : 'horizontal-zebra-row-gray';
+                if (item.kind === 'tx') {
+                    const t = item.raw;
+                    const safeId = escapeHtml(t.id);
+                    const safeType = t.type === 'sell' ? 'sell' : 'buy';
+                    return `
+                        <div class="${rowClass} rounded-xl border border-slate-400 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2.5 p-3.5 tabular-nums shadow-sm">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-xs font-black flex items-center justify-center">${idx + 1}</span>
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-black ${safeType === 'buy' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'}">${safeType === 'buy' ? 'شراء' : 'بيع'}</span>
+                                <span class="font-black">تاريخ: ${escapeHtml(t.date)}</span>
+                                <span class="font-extrabold opacity-85">· ${t.shares} سهم × ${formatNum(t.price)} ر.س</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-black text-base">${formatNum((Number(t.shares) || 0) * (Number(t.price) || 0))} ر.س</span>
+                                <button type="button" onclick="openEditTxModal('${safeId}')" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs font-black cursor-pointer">تعديل</button>
+                                <button type="button" onclick="confirmDeleteLogItem('${safeType}', '${safeId}')" class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 hover:bg-rose-200 text-xs font-black cursor-pointer">حذف</button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const d = item.raw;
+                    const safeId = escapeHtml(d.id);
+                    const amt = (Number(d.eligibleShares) || 0) * (Number(d.perShare) || 0);
+                    return `
+                        <div class="${rowClass} rounded-xl border border-slate-400 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2.5 p-3.5 tabular-nums shadow-sm">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-slate-100 text-xs font-black flex items-center justify-center">${idx + 1}</span>
+                                <span class="px-2.5 py-1 rounded-lg text-xs font-black bg-amber-200 text-amber-950 dark:bg-amber-900 dark:text-amber-100">توزيع نقدي</span>
+                                <span class="font-black">استحقاق: ${escapeHtml(d.recordDate)} · صرف: ${escapeHtml(d.payDate || d.recordDate)}</span>
+                                <span class="font-extrabold opacity-85">· ${d.eligibleShares} سهم × ${formatNum(d.perShare)} ر.س</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-black text-base text-amber-700 dark:text-amber-300">+${formatNum(amt)} ر.س</span>
+                                <button type="button" onclick="openEditDivModal('${safeId}')" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs font-black cursor-pointer">تعديل</button>
+                                <button type="button" onclick="confirmDeleteDividend('${safeId}')" class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 hover:bg-rose-200 text-xs font-black cursor-pointer">حذف</button>
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        function saveModalInstantPrice(rawVal) {
+            if (!currentDetailSymbol) return;
+            const input = document.getElementById('detail-modal-price-input');
+            const val = rawVal !== undefined ? parseFloat(rawVal) : parseFloat(input.value);
+            if (!isNaN(val) && val > 0) {
+                const oldVal = appState.prices[currentDetailSymbol] !== undefined ? Number(appState.prices[currentDetailSymbol]) : val;
+                if (Math.abs(oldVal - val) < 0.00001) return;
+                pushUndoSnapshot('تحديث سعر السهم');
+                appState.prices[currentDetailSymbol] = val;
+                saveState(appState);
+                renderAll();
+                showToast(`تم تحديث وحفظ السعر إلى ${formatNum(val)} ر.س ✓`);
+            } else {
+                showToast('يرجى إدخال سعر صحيح أكبر من صفر');
+            }
+        }
+
+        // تعديل العمليات والتوزيعات
+        function openEditTxModal(id) {
+            const tx = appState.transactions.find(t => t.id === id);
+            if (!tx) return;
+            document.getElementById('edit-tx-id').value = tx.id;
+            document.getElementById('edit-tx-type').value = tx.type;
+            document.getElementById('edit-tx-date').value = tx.date;
+            document.getElementById('edit-tx-shares').value = tx.shares;
+            document.getElementById('edit-tx-price').value = tx.price;
+            document.getElementById('edit-tx-fees').value = tx.fees || 0;
+            document.getElementById('edit-tx-modal').classList.remove('hidden');
+        }
+
+        function closeEditTxModal() {
+            document.getElementById('edit-tx-modal').classList.add('hidden');
+        }
+
+        function handleEditTxSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-tx-id').value;
+            const idx = appState.transactions.findIndex(t => t.id === id);
+            if (idx === -1) return;
+
+            const type = document.getElementById('edit-tx-type').value;
+            const date = document.getElementById('edit-tx-date').value;
+            const shares = parseFloat(document.getElementById('edit-tx-shares').value);
+            const price = parseFloat(document.getElementById('edit-tx-price').value);
+            const fees = parseFloat(document.getElementById('edit-tx-fees').value) || 0;
+
+            if (isNaN(shares) || shares <= 0 || isNaN(price) || price <= 0) return;
+
+            pushUndoSnapshot('تعديل عملية');
+            appState.transactions[idx] = {
+                ...appState.transactions[idx],
+                type,
+                date,
+                shares,
+                price,
+                fees
+            };
+            saveState(appState);
+            closeEditTxModal();
+            renderAll();
+            showToast('تم تعديل العملية وحفظها ✅');
+        }
+
+        function openEditDivModal(id) {
+            const d = appState.dividends.find(item => item.id === id);
+            if (!d) return;
+            document.getElementById('edit-div-id').value = d.id;
+            document.getElementById('edit-div-record-date').value = d.recordDate;
+            document.getElementById('edit-div-pay-date').value = d.payDate || d.recordDate;
+            document.getElementById('edit-div-shares').value = d.eligibleShares;
+            document.getElementById('edit-div-pershare').value = d.perShare;
+            document.getElementById('edit-div-status').value = d.status || 'paid';
+            document.getElementById('edit-div-modal').classList.remove('hidden');
+        }
+
+        function closeEditDivModal() {
+            document.getElementById('edit-div-modal').classList.add('hidden');
+        }
+
+        function handleEditDivSubmit(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-div-id').value;
+            const idx = appState.dividends.findIndex(item => item.id === id);
+            if (idx === -1) return;
+
+            const recordDate = document.getElementById('edit-div-record-date').value;
+            const payDate = document.getElementById('edit-div-pay-date').value;
+            const eligibleShares = parseFloat(document.getElementById('edit-div-shares').value);
+            const perShare = parseFloat(document.getElementById('edit-div-pershare').value);
+            const status = document.getElementById('edit-div-status').value;
+
+            if (isNaN(eligibleShares) || eligibleShares <= 0 || isNaN(perShare) || perShare <= 0) return;
+
+            pushUndoSnapshot('تعديل توزيع نقدي');
+            appState.dividends[idx] = {
+                ...appState.dividends[idx],
+                recordDate,
+                payDate,
+                eligibleShares,
+                perShare,
+                status
+            };
+            saveState(appState);
+            closeEditDivModal();
+            renderAll();
+            showToast('تم تعديل التوزيع النقدي وحفظه ✅');
+        }
+
+        // القوائم المنسدلة والعمليات
+        function renderSelectOptions(m) {
+            const optionsHtml = m.holdings.map(h => `<option value="${escapeHtml(h.symbol)}">${escapeHtml(h.name)} (${escapeHtml(h.symbol)}) - ${h.shares} سهم</option>`).join('');
+            const sellSel = document.getElementById('sell-symbol');
+            const divSel = document.getElementById('div-symbol');
+            const nbDivSel = document.getElementById('nb-div-symbol');
+
+            if (sellSel) sellSel.innerHTML = optionsHtml || '<option value="">لا توجد أسهم مملوكة</option>';
+            if (divSel) divSel.innerHTML = optionsHtml || '<option value="">لا توجد أسهم مملوكة</option>';
+            if (nbDivSel) nbDivSel.innerHTML = optionsHtml || '<option value="">لا توجد أسهم مملوكة</option>';
+        }
+
+        function updateBuyPreview() {
+            const shares = parseFloat(document.getElementById('buy-shares').value) || 0;
+            const price = parseFloat(document.getElementById('buy-price').value) || 0;
+            const fees = parseFloat(document.getElementById('buy-fees').value) || 0;
+            const total = shares * price + fees;
+            document.getElementById('buy-preview').textContent = `إجمالي الصفقة المتوقع: ${formatNum(total)} ر.س`;
+        }
+
+        async function handleBuySubmit(e) {
+            e.preventDefault();
+            const symbol = document.getElementById('buy-symbol').value.trim();
+            const name = document.getElementById('buy-name').value.trim();
+            const shares = parseFloat(document.getElementById('buy-shares').value);
+            const price = parseFloat(document.getElementById('buy-price').value);
+            const fees = parseFloat(document.getElementById('buy-fees').value) || 0;
+            const date = document.getElementById('buy-date').value;
+            const photoInput = document.getElementById('buy-photo');
+
+            if (!symbol || !name || isNaN(shares) || shares <= 0 || isNaN(price) || price <= 0) {
+                showToast('يرجى إدخال بيانات الشراء بشكل صحيح');
+                return;
+            }
+
+            let photoDataUrl = null;
+            if (photoInput && photoInput.files && photoInput.files[0]) {
+                photoDataUrl = await compressImageFile(photoInput.files[0]);
+            }
+
+            pushUndoSnapshot(`شراء ${shares} سهم في ${name}`);
+            if (photoDataUrl) {
+                const photoId = 'ph-' + Date.now();
+                appState.notebookPhotos = appState.notebookPhotos || [];
+                appState.notebookPhotos.unshift({
+                    id: photoId,
+                    title: `شراء ${name} (${date})`,
+                    date,
+                    dataUrl: photoDataUrl
+                });
+                activeNotebookPhotoId = photoId;
+            }
+            appState.transactions.push({
+                id: 'tx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                type: 'buy',
+                symbol,
+                name,
+                shares,
+                price,
+                fees,
+                date,
+                photoDataUrl
+            });
+            if (appState.prices[symbol] === undefined) {
+                appState.prices[symbol] = price;
+            }
+            saveState(appState);
+            e.target.reset();
+            document.getElementById('buy-date').valueAsDate = new Date();
+            updateBuyPreview();
+            renderAll();
+            switchTab('dashboard');
+            showToast(`تم تسجيل وحفظ شراء ${shares} سهم في ${name} ✅`);
+        }
+
+        async function handleSellSubmit(e) {
+            e.preventDefault();
+            const symbol = document.getElementById('sell-symbol').value;
+            const shares = parseFloat(document.getElementById('sell-shares').value);
+            const price = parseFloat(document.getElementById('sell-price').value);
+            const fees = parseFloat(document.getElementById('sell-fees').value) || 0;
+            const date = document.getElementById('sell-date').value;
+            const photoInput = document.getElementById('sell-photo');
+
+            const m = computePortfolioMetrics();
+            const comp = m.companies[symbol];
+            if (!comp || shares <= 0 || shares > comp.shares) {
+                showToast('كمية البيع غير صحيحة أو أكبر من الأسهم المملوكة');
+                return;
+            }
+
+            let photoDataUrl = null;
+            if (photoInput && photoInput.files && photoInput.files[0]) {
+                photoDataUrl = await compressImageFile(photoInput.files[0]);
+            }
+
+            pushUndoSnapshot(`بيع ${shares} سهم في ${comp.name}`);
+            if (photoDataUrl) {
+                const photoId = 'ph-' + Date.now();
+                appState.notebookPhotos = appState.notebookPhotos || [];
+                appState.notebookPhotos.unshift({
+                    id: photoId,
+                    title: `بيع ${comp.name} (${date})`,
+                    date,
+                    dataUrl: photoDataUrl
+                });
+                activeNotebookPhotoId = photoId;
+            }
+            appState.transactions.push({
+                id: 'tx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                type: 'sell',
+                symbol,
+                name: comp.name,
+                shares,
+                price,
+                fees,
+                date,
+                photoDataUrl
+            });
+            saveState(appState);
+            e.target.reset();
+            document.getElementById('sell-date').valueAsDate = new Date();
+            renderAll();
+            switchTab('dashboard');
+            showToast('تم تسجيل عملية البيع وحفظها ✅');
+        }
+
+        // سجل العمليات
+        function renderLogs() {
+            const filter = document.getElementById('log-filter-type').value;
+            const rows = appState.transactions
+                .filter(tx => filter === 'all' || filter === tx.type)
+                .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+            const tbody = document.getElementById('logs-table-body');
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr class="horizontal-zebra-row-white"><td colspan="9" class="py-8 text-center text-slate-600">لا توجد عمليات مسجلة حالياً</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map((tx, idx) => {
+                const rowClass = idx % 2 === 0 ? 'horizontal-zebra-row-white' : 'horizontal-zebra-row-gray';
+                const badgeClass = tx.type === 'buy'
+                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                    : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300';
+                const total = (Number(tx.shares) || 0) * (Number(tx.price) || 0) + (tx.type === 'buy' ? (Number(tx.fees) || 0) : -(Number(tx.fees) || 0));
+                const photoCell = tx.photoDataUrl
+                    ? `<button type="button" onclick="openPhotoLightbox('${tx.photoDataUrl}', '${escapeHtml(tx.name)} - ${escapeHtml(tx.date)}')" class="px-2.5 py-1 rounded-lg bg-sky-100 dark:bg-sky-950 text-sky-900 dark:text-sky-200 border border-sky-400 text-xs font-black cursor-pointer">📷 معاينة</button>`
+                    : `<span class="text-xs opacity-50">—</span>`;
+
+                return `
+                    <tr class="${rowClass}">
+                        <td class="py-3.5 px-3 tabular-nums font-black">${escapeHtml(tx.date)}</td>
+                        <td class="py-3.5 px-3"><span class="px-2.5 py-1 rounded-lg text-xs font-black ${badgeClass}">${tx.type === 'buy' ? 'شراء' : 'بيع'}</span></td>
+                        <td class="py-3.5 px-3 font-extrabold">${escapeHtml(tx.name)} (${escapeHtml(tx.symbol)})</td>
+                        <td class="py-3.5 px-3 tabular-nums">${tx.shares}</td>
+                        <td class="py-3.5 px-3 tabular-nums">${formatNum(tx.price)} ر.س</td>
+                        <td class="py-3.5 px-3 tabular-nums">${formatNum(tx.fees || 0)} ر.س</td>
+                        <td class="py-3.5 px-3 tabular-nums font-black">${formatNum(total)} ر.س</td>
+                        <td class="py-3.5 px-3 text-center">${photoCell}</td>
+                        <td class="py-3.5 px-3 text-center space-x-1 space-x-reverse">
+                            <button type="button" onclick="openEditTxModal('${escapeHtml(tx.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs font-black cursor-pointer">تعديل</button>
+                            <button type="button" onclick="confirmDeleteLogItem('${escapeHtml(tx.type)}', '${escapeHtml(tx.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 hover:bg-rose-200 text-xs font-black cursor-pointer">حذف</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function confirmDeleteLogItem(kind, id) {
+            const label = kind === 'dividend' ? 'التوزيع النقدي' : 'العملية';
+            openConfirmModal(
+                `تأكيد حذف ${label}`,
+                `هل تريد بالتأكيد حذف هذا السجل من المحفظة؟ يمكنك التراجع لاحقاً عبر زر التراجع ↩.`,
+                () => {
+                    pushUndoSnapshot(`حذف ${label}`);
+                    if (kind === 'dividend') {
+                        appState.dividends = appState.dividends.filter(d => d.id !== id);
+                    } else {
+                        appState.transactions = appState.transactions.filter(t => t.id !== id);
+                    }
+                    saveState(appState);
+                    renderAll();
+                    showToast(`تم حذف ${label} (يمكنك التراجع ↩)`);
+                }
+            );
+        }
+
+        // التوزيعات النقدية
+        function renderDividends() {
+            const tbody = document.getElementById('dividends-table-body');
+            let totalPaid = 0;
+
+            if (appState.dividends.length === 0) {
+                tbody.innerHTML = `<tr class="horizontal-zebra-row-white"><td colspan="8" class="py-8 text-center text-slate-600">لا توجد توزيعات نقدية مسجلة حالياً</td></tr>`;
+                document.getElementById('div-tab-total-paid').textContent = '0.00';
+                return;
+            }
+
+            const sortedDividends = [...appState.dividends].sort((a, b) => String(b.recordDate || '').localeCompare(String(a.recordDate || '')));
+
+            tbody.innerHTML = sortedDividends.map((d, idx) => {
+                const total = (Number(d.eligibleShares) || 0) * (Number(d.perShare) || 0);
+                if (d.status === 'paid') totalPaid += total;
+                const rowClass = idx % 2 === 0 ? 'horizontal-zebra-row-white' : 'horizontal-zebra-row-gray';
+
+                const badge = d.status === 'paid'
+                    ? '<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 text-xs font-black">مستلم / معتمد</span>'
+                    : '<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 text-xs font-black">معلن</span>';
+
+                return `
+                    <tr class="${rowClass}">
+                        <td class="py-3.5 px-3 font-extrabold">${escapeHtml(d.name)} (${escapeHtml(d.symbol)})</td>
+                        <td class="py-3.5 px-3 tabular-nums font-black">${escapeHtml(d.recordDate)}</td>
+                        <td class="py-3.5 px-3 tabular-nums">${escapeHtml(d.payDate || '-')}</td>
+                        <td class="py-3.5 px-3 tabular-nums">${d.eligibleShares}</td>
+                        <td class="py-3.5 px-3 tabular-nums">${formatNum(d.perShare)} ر.س</td>
+                        <td class="py-3.5 px-3 tabular-nums font-black text-amber-700 dark:text-amber-400">${formatNum(total)} ر.س</td>
+                        <td class="py-3.5 px-3">${badge}</td>
+                        <td class="py-3.5 px-3 text-center space-x-1 space-x-reverse">
+                            <button type="button" onclick="openEditDivModal('${escapeHtml(d.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-xs font-black cursor-pointer">تعديل</button>
+                            <button type="button" onclick="confirmDeleteDividend('${escapeHtml(d.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 hover:bg-rose-200 text-xs font-black cursor-pointer">حذف</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('div-tab-total-paid').textContent = formatNum(totalPaid);
+        }
+
+        function handleDividendSubmit(e) {
+            e.preventDefault();
+            const symbol = document.getElementById('div-symbol').value;
+            const recordDate = document.getElementById('div-record-date').value;
+            const payDate = document.getElementById('div-pay-date').value;
+            const eligibleShares = parseFloat(document.getElementById('div-eligible-shares').value);
+            const perShare = parseFloat(document.getElementById('div-per-share').value);
+            const status = document.getElementById('div-status').value;
+
+            if (!symbol || isNaN(eligibleShares) || eligibleShares <= 0 || isNaN(perShare) || perShare <= 0) {
+                showToast('يرجى إدخال بيانات التوزيع بشكل صحيح');
+                return;
+            }
+
+            const m = computePortfolioMetrics();
+            const name = m.companies[symbol] ? m.companies[symbol].name : symbol;
+
+            pushUndoSnapshot(`إضافة توزيع لـ ${name}`);
+            appState.dividends.push({
+                id: 'div-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                symbol,
+                name,
+                recordDate,
+                payDate,
+                eligibleShares,
+                perShare,
+                status
+            });
+            saveState(appState);
+            e.target.reset();
+            renderAll();
+            showToast('تم حفظ التوزيع النقدي في السجل ✅');
+        }
+
+        function confirmDeleteDividend(id) {
+            const div = appState.dividends.find(d => d.id === id);
+            if (!div) return;
+            const amount = (Number(div.eligibleShares) || 0) * (Number(div.perShare) || 0);
+            openConfirmModal(
+                'تأكيد حذف التوزيع النقدي',
+                `هل أنت متأكد من حذف توزيع ${div.name} بتاريخ ${div.recordDate} بقيمة ${formatNum(amount)} ر.س؟`,
+                () => {
+                    pushUndoSnapshot('حذف توزيع نقدي');
+                    appState.dividends = appState.dividends.filter(d => d.id !== id);
+                    saveState(appState);
+                    renderAll();
+                    showToast('تم حذف التوزيع (يمكنك التراجع ↩)');
+                }
+            );
+        }
+
+        // مقارنة الشركات
+        function renderCompareHoldings(m) {
+            const tbody = document.getElementById('compare-holdings-table-body');
+            if (!tbody) return;
+            if (m.holdings.length === 0) {
+                tbody.innerHTML = `<tr class="horizontal-zebra-row-white"><td colspan="8" class="py-8 text-center text-slate-600">لا توجد شركات مملوكة للمقارنة حالياً</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = m.holdings.map((h, idx) => {
+                const rowClass = idx % 2 === 0 ? 'horizontal-zebra-row-white' : 'horizontal-zebra-row-gray';
+                const weight = m.totalMarketValue > 0 ? (h.marketValue / m.totalMarketValue) * 100 : 0;
+                const pColor = h.pricePnl >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+                const tColor = h.totalPnlWithDiv >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400';
+
+                return `
+                    <tr class="${rowClass}">
+                        <td class="py-3.5 px-3.5 font-black">${escapeHtml(h.name)} (${escapeHtml(h.symbol)})</td>
+                        <td class="py-3.5 px-3 tabular-nums font-black">${weight.toFixed(1)}%</td>
+                        <td class="py-3.5 px-3 tabular-nums">${formatNum(h.invested)} ر.س</td>
+                        <td class="py-3.5 px-3 tabular-nums font-black">${formatNum(h.marketValue)} ر.س</td>
+                        <td class="py-3.5 px-3 tabular-nums ${pColor}">${formatSignedNum(h.pricePnl)} ر.س (${formatSignedPct(h.pricePnlPct)})</td>
+                        <td class="py-3.5 px-3 tabular-nums font-black text-amber-700 dark:text-amber-400">${formatNum(h.dividendsPaid)} ر.س</td>
+                        <td class="py-3.5 px-3 tabular-nums font-black ${tColor}">${formatSignedNum(h.totalPnlWithDiv)} ر.س (${formatSignedPct(h.totalPnlWithDivPct)})</td>
+                        <td class="py-3.5 px-3 tabular-nums text-xs font-black text-amber-800 dark:text-amber-300">مستثمر: ${h.divPctOfInvested.toFixed(2)}% · حالي: ${h.divPctOfCurrent.toFixed(2)}%</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // المراجعة بالصور
+        async function handleNotebookPhotoUpload(event) {
+            const files = event.target.files;
+            if (!files || files.length === 0) return;
+
+            pushUndoSnapshot('إضافة صور من الدفتر');
+            appState.notebookPhotos = appState.notebookPhotos || [];
+            const today = new Date().toISOString().slice(0, 10);
+
+            for (let i = 0; i < files.length; i++) {
+                const compressed = await compressImageFile(files[i]);
+                if (compressed) {
+                    const id = 'ph-' + Date.now() + '-' + i;
+                    appState.notebookPhotos.unshift({
+                        id,
+                        title: files[i].name || `صفحة دفتر (${today})`,
+                        date: today,
+                        dataUrl: compressed
+                    });
+                    activeNotebookPhotoId = id;
+                }
+            }
+            saveState(appState);
+            renderAll();
+            event.target.value = '';
+            showToast('تم حفظ صور الدفتر بنجاح 📷');
+        }
+
+        function selectNotebookPhoto(id) {
+            activeNotebookPhotoId = id;
+            renderNotebookGallery();
+        }
+
+        function confirmDeleteActivePhoto() {
+            if (!activeNotebookPhotoId) return;
+            openConfirmModal(
+                'تأكيد حذف صورة الدفتر',
+                'هل تريد حذف هذه الصورة من معرض المراجعة؟',
+                () => {
+                    pushUndoSnapshot('حذف صورة دفتر');
+                    appState.notebookPhotos = (appState.notebookPhotos || []).filter(p => p.id !== activeNotebookPhotoId);
+                    activeNotebookPhotoId = appState.notebookPhotos[0] ? appState.notebookPhotos[0].id : null;
+                    saveState(appState);
+                    renderAll();
+                    showToast('تم حذف الصورة');
+                }
+            );
+        }
+
+        function renderNotebookGallery() {
+            const viewer = document.getElementById('notebook-active-viewer');
+            const thumbs = document.getElementById('notebook-gallery-thumbs');
+            const delBtn = document.getElementById('delete-active-photo-btn');
+            if (!viewer || !thumbs) return;
+
+            const photos = appState.notebookPhotos || [];
+            if (photos.length === 0) {
+                activeNotebookPhotoId = null;
+                if (delBtn) delBtn.classList.add('hidden');
+                viewer.innerHTML = '<p class="text-sm font-bold text-slate-600 dark:text-slate-400">لم يتم رفع أي صورة من الدفتر بعد. اضغط «+ رفع / التقاط صورة من الدفتر» للبدء.</p>';
+                thumbs.innerHTML = '';
+                return;
+            }
+
+            if (!activeNotebookPhotoId || !photos.some(p => p.id === activeNotebookPhotoId)) {
+                activeNotebookPhotoId = photos[0].id;
+            }
+            const activePhoto = photos.find(p => p.id === activeNotebookPhotoId);
+            if (delBtn) delBtn.classList.remove('hidden');
+
+            viewer.innerHTML = `
+                <img src="${activePhoto.dataUrl}" alt="${escapeHtml(activePhoto.title)}" onclick="openPhotoLightbox('${activePhoto.dataUrl}', '${escapeHtml(activePhoto.title)}')" class="max-h-[380px] w-auto object-contain rounded-lg cursor-zoom-in shadow">
+                <span class="text-xs font-black mt-2 text-slate-700 dark:text-slate-300">${escapeHtml(activePhoto.title)} · انقر على الصورة للتكبير</span>
+            `;
+
+            thumbs.innerHTML = photos.map(p => {
+                const isSelected = p.id === activeNotebookPhotoId;
+                return `
+                    <button type="button" onclick="selectNotebookPhoto('${escapeHtml(p.id)}')" class="rounded-xl overflow-hidden border-2 ${isSelected ? 'border-emerald-600 ring-2 ring-emerald-400' : 'border-slate-400 dark:border-slate-700'} bg-white dark:bg-slate-800 p-1 cursor-pointer">
+                        <img src="${p.dataUrl}" alt="${escapeHtml(p.title)}" class="w-full h-16 object-cover rounded-lg">
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function handleQuickNotebookTxSubmit(e) {
+            e.preventDefault();
+            const type = document.getElementById('nb-tx-type').value;
+            const date = document.getElementById('nb-tx-date').value;
+            const symbol = document.getElementById('nb-tx-symbol').value.trim();
+            const name = document.getElementById('nb-tx-name').value.trim();
+            const shares = parseFloat(document.getElementById('nb-tx-shares').value);
+            const price = parseFloat(document.getElementById('nb-tx-price').value);
+            if (!symbol || !name || isNaN(shares) || shares <= 0 || isNaN(price) || price <= 0) return;
+
+            const m = computePortfolioMetrics();
+            if (type === 'sell') {
+                const comp = m.companies[symbol];
+                if (!comp || shares > comp.shares) {
+                    showToast('كمية البيع أكبر من الأسهم المملوكة');
+                    return;
+                }
+            }
+
+            const activePhoto = (appState.notebookPhotos || []).find(p => p.id === activeNotebookPhotoId);
+            pushUndoSnapshot(`تفريغ ${type === 'buy' ? 'شراء' : 'بيع'} ${name}`);
+            appState.transactions.push({
+                id: 'tx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                type,
+                symbol,
+                name,
+                shares,
+                price,
+                fees: 0,
+                date,
+                photoDataUrl: activePhoto ? activePhoto.dataUrl : null
+            });
+            if (type === 'buy' && appState.prices[symbol] === undefined) {
+                appState.prices[symbol] = price;
+            }
+            saveState(appState);
+            e.target.reset();
+            document.getElementById('nb-tx-date').value = new Date().toISOString().slice(0, 10);
+            renderAll();
+            showToast('تم حفظ الصفقة من صورة الدفتر ✅');
+        }
+
+        function handleQuickNotebookDivSubmit(e) {
+            e.preventDefault();
+            const symbol = document.getElementById('nb-div-symbol').value;
+            const recordDate = document.getElementById('nb-div-date').value;
+            const eligibleShares = parseFloat(document.getElementById('nb-div-shares').value);
+            const perShare = parseFloat(document.getElementById('nb-div-pershare').value);
+            if (!symbol || isNaN(eligibleShares) || eligibleShares <= 0 || isNaN(perShare) || perShare <= 0) return;
+
+            const m = computePortfolioMetrics();
+            const name = m.companies[symbol] ? m.companies[symbol].name : symbol;
+            pushUndoSnapshot(`تفريغ توزيع ${name}`);
+            appState.dividends.push({
+                id: 'div-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                symbol,
+                name,
+                recordDate,
+                payDate: recordDate,
+                eligibleShares,
+                perShare,
+                status: 'paid'
+            });
+            saveState(appState);
+            e.target.reset();
+            document.getElementById('nb-div-date').value = new Date().toISOString().slice(0, 10);
+            renderAll();
+            showToast('تم حفظ التوزيع النقدي من صورة الدفتر ✅');
+        }
+
+        // التنقل بين التبويبات
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tabName;
+                btn.className = active
+                    ? 'nav-btn shrink-0 px-3.5 py-2 rounded-xl font-black bg-emerald-600 text-white shadow-sm transition-all cursor-pointer'
+                    : 'nav-btn shrink-0 px-3.5 py-2 rounded-xl font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-400 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all cursor-pointer';
+            });
+        }
+
+        // النسخ الاحتياطي
+        function openBackupModal() {
+            try {
+                const payload = JSON.stringify({
+                    transactions: appState.transactions,
+                    dividends: appState.dividends,
+                    prices: appState.prices,
+                    _updatedAt: Date.now()
+                }, null, 2);
+                const box = document.getElementById('quick-save-code-box');
+                if (box) box.value = payload;
+            } catch (e) {}
+            document.getElementById('backup-modal').classList.remove('hidden');
+        }
+
+        function closeBackupModal() {
+            document.getElementById('backup-modal').classList.add('hidden');
+        }
+
+        function downloadJsonBackup() {
+            try {
+                const dataStr = JSON.stringify(appState, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `mahfazati-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('تم تصدير ملف JSON بنجاح ✅');
+            } catch (e) {
+                showToast('تعذر تصدير الملف');
+            }
+        }
+
+        function restoreJsonBackup(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !Array.isArray(parsed.transactions)) {
+                        showToast('ملف JSON غير صالح');
+                        return;
+                    }
+                    closeBackupModal();
+                    openConfirmModal(
+                        'تأكيد استيراد ملف JSON',
+                        'هل تريد استبدال بيانات المحفظة الحالية ببيانات الملف المحدد؟ يمكنك التراجع عبر زر التراجع ↩.',
+                        () => {
+                            pushUndoSnapshot('استيراد ملف JSON');
+                            appState = {
+                                transactions: parsed.transactions || [],
+                                dividends: Array.isArray(parsed.dividends) ? parsed.dividends : [],
+                                prices: parsed.prices && typeof parsed.prices === 'object' ? parsed.prices : {},
+                                notebookPhotos: Array.isArray(parsed.notebookPhotos) ? parsed.notebookPhotos : []
+                            };
+                            saveState(appState);
+                            renderAll();
+                            showToast('تمت استعادة البيانات من الملف بنجاح ✅');
+                        }
+                    );
+                } catch (err) {
+                    showToast('تعذر قراءة الملف');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function copyQuickSaveCode() {
+            try {
+                const box = document.getElementById('quick-save-code-box');
+                box.select();
+                box.setSelectionRange(0, 999999);
+                document.execCommand('copy');
+                showToast('تم نسخ الكود بنجاح 📋');
+            } catch (e) {
+                showToast('تعذر نسخ الكود');
+            }
+        }
+
+        function restoreFromQuickSaveCode() {
+            const rawCode = (document.getElementById('quick-save-code-box').value || '').trim();
+            if (!rawCode) {
+                showToast('يرجى لصق الكود أولاً');
+                return;
+            }
+            try {
+                let parsed = null;
+                if (rawCode.startsWith('{')) {
+                    parsed = parseStoredCandidate(rawCode);
+                } else {
+                    const cleanCode = rawCode.includes(HASH_PREFIX) ? rawCode.split(HASH_PREFIX)[1] : rawCode;
+                    const decoded = decodeBase64Utf8(cleanCode);
+                    parsed = parseStoredCandidate(decoded);
+                }
+                if (!parsed) {
+                    showToast('الكود غير صالح');
+                    return;
+                }
+                closeBackupModal();
+                openConfirmModal(
+                    'تأكيد استعادة المحفظة من الكود',
+                    'هل تريد استبدال بيانات المحفظة الحالية بالبيانات الموجودة في الكود الملصق؟',
+                    () => {
+                        pushUndoSnapshot('استعادة من الكود');
+                        appState = {
+                            transactions: parsed.transactions,
+                            dividends: parsed.dividends,
+                            prices: parsed.prices,
+                            notebookPhotos: parsed.notebookPhotos || []
+                        };
+                        saveState(appState);
+                        renderAll();
+                        showToast('تمت استعادة المحفظة وحفظها بنجاح ⚡');
+                    }
+                );
+            } catch (e) {
+                showToast('تعذر قراءة الكود، تأكد من نسخه كاملاً');
+            }
+        }
+
+        // الوضع الليلي والنهاري
+        function updateThemeButtonUI(isDark) {
+            const iconEl = document.getElementById('theme-icon');
+            const labelEl = document.getElementById('theme-label');
+            if (iconEl) iconEl.textContent = isDark ? '☀️' : '🌙';
+            if (labelEl) labelEl.textContent = isDark ? 'الوضع النهاري' : 'الوضع الليلي';
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            updateThemeButtonUI(isDark);
+            try { localStorage.setItem('mahfazati_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+            try { sessionStorage.setItem('mahfazati_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+        }
+
+        // ربط المستمعات والتهيئة الفورية
+        document.addEventListener('DOMContentLoaded', () => {
+            const yesBtn = document.getElementById('confirm-modal-yes-btn');
+            if (yesBtn) {
+                yesBtn.addEventListener('click', () => {
+                    const fn = pendingConfirmCallback;
+                    closeConfirmModal();
+                    if (typeof fn === 'function') fn();
+                });
+            }
+
+            document.addEventListener('keydown', (e) => {
+                const activeTag = document.activeElement ? document.activeElement.tagName : '';
+                if (['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) return;
+                if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+                    e.preventDefault();
+                    undoAction();
+                } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+                    e.preventDefault();
+                    redoAction();
+                } else if (e.key === 'Escape') {
+                    closeConfirmModal();
+                    closeBackupModal();
+                    closeCompanyDetailModal();
+                    closeEditTxModal();
+                    closeEditDivModal();
+                    closePhotoLightbox();
+                }
+            });
+
+            window.addEventListener('pagehide', () => saveState(appState));
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') saveState(appState);
+            });
+        });
+
+        (async function init() {
+            let savedTheme = 'light';
+            try {
+                savedTheme = localStorage.getItem('mahfazati_theme') || sessionStorage.getItem('mahfazati_theme') || 'light';
+            } catch (e) {}
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+            updateThemeButtonUI(savedTheme === 'dark');
+
+            const today = new Date().toISOString().slice(0, 10);
+            ['buy-date', 'sell-date', 'nb-tx-date', 'nb-div-date', 'div-record-date', 'div-pay-date'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = today;
+            });
+
+            appState = loadStateSync();
+            saveState(appState);
+            updateHistoryButtonsUI();
+            renderAll();
+
+            const idbData = await readFromIndexedDB();
+            const parsedIdb = parseStoredCandidate(idbData);
+            if (parsedIdb && (parsedIdb._updatedAt || 0) > (appState._updatedAt || 0)) {
+                appState = parsedIdb;
+                saveState(appState);
+                renderAll();
+            }
+        })();
+    </script>
 </body>
 </html>
