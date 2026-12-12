@@ -1,21 +1,47 @@
 
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 714 613" width="714" height="613">
-  <rect width="714" height="613" fill="#ffffff"/>
-  <g fill="#102b49">
-    <path d="M170 232 H227 L383 382 L532 232 H588 V516 H500 V381 L400 509 H365 L227 381 V516 H170 Z"/>
-  </g>
-  <path d="M500 416 L532 382 V516 H500 Z" fill="#d4ad61"/>
-  <g stroke-linecap="round" fill="none">
-    <path d="M255 215 V278 M323 162 V285 M457 144 V304 M524 73 V232" stroke="#10b981" stroke-width="7"/>
-    <path d="M390 190 V380" stroke="#102b49" stroke-width="7"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="green" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#087f68"/>
+      <stop offset="1" stop-color="#10c58b"/>
+    </linearGradient>
+    <linearGradient id="navy" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#071d3b"/>
+      <stop offset="1" stop-color="#153d69"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="105" fill="#ffffff"/>
+
+  <!-- أعمدة الأسهم -->
   <g>
-    <rect x="238" y="247" width="35" height="40" rx="8" fill="#10b981"/>
-    <rect x="305" y="194" width="36" height="92" rx="8" fill="#10b981"/>
-    <rect x="439" y="169" width="36" height="89" rx="8" fill="#10b981"/>
-    <rect x="507" y="109" width="35" height="124" rx="8" fill="#10b981"/>
-    <rect x="372" y="236" width="36" height="103" rx="8" fill="#102b49"/>
+    <path d="M105 354V290Q105 274 120 265L139 253Q155 244 155 263V354Z" fill="url(#navy)"/>
+    <path d="M170 332V238Q170 222 185 213L204 201Q220 192 220 211V332Z" fill="url(#green)"/>
+    <path d="M235 302V185Q235 169 250 160L269 148Q285 139 285 158V302Z" fill="url(#navy)"/>
+    <path d="M300 258V130Q300 114 315 105L334 93Q350 84 350 103V258Z" fill="url(#green)"/>
   </g>
-  <path d="M88 516 L262 322 Q273 309 287 321 L383 407 L625 140" fill="none" stroke="#0caf7b" stroke-width="49" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M567 126 L656 119 Q664 119 662 129 L656 207 Q654 220 643 211 L567 138 Q562 132 567 126Z" fill="#0caf7b"/>
+
+  <!-- السهم الصاعد -->
+  <path d="
+    M72 365
+    C135 356 216 313 288 253
+    C340 210 378 169 410 132
+    L382 105
+    L462 78
+    L455 168
+    L432 143
+    C387 204 337 259 279 306
+    C203 367 125 407 75 401
+    C42 397 39 374 72 365Z"
+    fill="url(#navy)"/>
+
+  <!-- اللمسة الخضراء أسفل السهم -->
+  <path d="
+    M147 408
+    C250 380 354 307 418 236
+    C389 283 330 342 269 379
+    C224 406 180 423 147 428
+    C206 400 280 355 326 318
+    C267 365 204 398 147 408Z"
+    fill="url(#green)"/>
 </svg>
