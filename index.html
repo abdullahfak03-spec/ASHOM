@@ -19,21 +19,25 @@
     --green: #15803d;
     --red: #b91c1c;
     --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    --gold: #b45309;
+    --solid: #ffffff;
   }
   body.dark {
-    --bg: #0b1120;
-    --card: #111827;
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --border: #334155;
-    --thead: #1e293b;
-    --row-even: #0f172a;
-    --row-odd: #1e293b;
+    --bg: #0a1230;
+    --card: rgba(22, 32, 74, 0.62);
+    --text: #f1f5ff;
+    --muted: #9db0d8;
+    --border: rgba(96, 140, 255, 0.38);
+    --thead: rgba(30, 45, 100, 0.78);
+    --row-even: rgba(14, 22, 56, 0.6);
+    --row-odd: rgba(28, 42, 92, 0.55);
     --primary: #38bdf8;
-    --primary-text: #0b1120;
-    --green: #4ade80;
-    --red: #f87171;
-    --shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    --primary-text: #06122b;
+    --green: #2de08a;
+    --red: #ff6b7a;
+    --gold: #facc15;
+    --solid: #0f1a3d;
+    --shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
   }
   * {
     box-sizing: border-box;
@@ -293,7 +297,7 @@
     display: flex;
   }
   .modal {
-    background: var(--card);
+    background: var(--solid);
     color: var(--text);
     border: 1.5px solid var(--border);
     border-radius: 14px;
@@ -382,24 +386,103 @@
   .toast.show {
     opacity: 1;
   }
+
+  /* ===== المظهر الجديد للصفحة الرئيسية ===== */
+  body.dark {
+    background:
+      radial-gradient(1100px 560px at 85% -8%, #1f3380 0%, transparent 62%),
+      radial-gradient(900px 520px at 5% 105%, #17265f 0%, transparent 58%),
+      #0a1230;
+    background-attachment: fixed;
+  }
+  header {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand-icon {
+    width: 46px; height: 46px; border-radius: 13px;
+    background: linear-gradient(135deg, #22c55e, #0ea5e9);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    box-shadow: 0 0 18px rgba(34, 197, 94, 0.45);
+  }
+  .brand-title { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+  .brand-sub { font-size: 0.8rem; color: var(--muted); margin-top: 3px; font-weight: 700; }
+  .cloud-badge.ok { background: rgba(45, 224, 138, 0.14); }
+  .cloud-badge.err { background: rgba(255, 107, 122, 0.12); }
+
+  button { border-radius: 12px; padding: 9px 13px; }
+  button.active-nav {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #ffffff;
+    border-color: #22c55e;
+    box-shadow: 0 0 14px rgba(34, 197, 94, 0.45);
+  }
+  .btn-add {
+    border-color: rgba(129, 140, 248, 0.7);
+    background: rgba(79, 70, 229, 0.22);
+  }
+  .btn-green {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #ffffff;
+    border-color: #22c55e;
+    box-shadow: 0 0 16px rgba(34, 197, 94, 0.4);
+    font-size: 0.9rem;
+    padding: 10px 16px;
+  }
+  #themeBtn { background: #0f1a3d; color: #ffffff; border-color: #0f1a3d; }
+  body.dark #themeBtn { background: #facc15; color: #3b2a00; border-color: #facc15; }
+
+  .stat-card {
+    border-radius: 16px;
+    padding: 16px 18px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .stat-label { font-size: 0.85rem; }
+  .stat-val { font-size: 1.65rem; letter-spacing: 0.2px; }
+  .stat-val small { color: var(--muted); font-weight: 700; }
+  .stat-sub { font-size: 0.85rem; }
+  .stat-sub.muted { color: var(--muted); font-weight: 600; }
+  .gold { color: var(--gold); }
+  .panel { border-radius: 16px; }
+  .panel-hint { font-size: 0.8rem; color: var(--muted); margin-top: 4px; font-weight: 600; }
+  .empty-box { background: transparent; padding: 44px 20px; }
+  .empty-box h3 { font-size: 1.05rem; }
+  .empty-box .btn-green { margin-top: 12px; }
+
+  @media (max-width: 700px) {
+    header { position: static; }
+    .brand-title { font-size: 1.3rem; }
+    .stat-val { font-size: 1.35rem; }
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="brand">📈 محفظتي <span style="font-size:0.8rem;color:var(--muted);font-weight:700;">(تداول)</span></div>
-  <div class="toolbar">
-    <button class="nav-btn active-nav" data-view="dashboard" onclick="switchView('dashboard')">لوح التحكم</button>
-    <button class="primary" onclick="openTxModal()">+ إضافة عملية شراء/بيع شركة</button>
-    <button class="nav-btn" data-view="transactions" onclick="switchView('transactions')">سجل العمليات (<span id="countTx">0</span>)</button>
-    <button class="nav-btn" data-view="dividends" onclick="switchView('dividends')">التوزيعات النقدية (<span id="countDiv">0</span>)</button>
-    <button class="nav-btn" data-view="compare" onclick="switchView('compare')">مقارنة الشركات</button>
-    <button class="nav-btn" data-view="notebook" onclick="switchView('notebook')">المراجعة بالصور (<span id="countPhotos">0</span>)</button>
-    <button id="undoBtn" onclick="undo()" title="تراجع">↩</button>
-    <button id="redoBtn" onclick="redo()" title="إعادة">↪</button>
-    <button onclick="openBackupModal()">💾 نسخ احتياطي</button>
-    <button onclick="toggleTheme()" id="themeBtn">🌙 الوضع الليلي</button>
+  <div class="brand-wrap">
+    <div class="brand-icon">📈</div>
+    <div>
+      <div class="brand-title">محفظتي</div>
+      <div class="brand-sub">إدارة استثمارات تداول السعودي</div>
+    </div>
     <span class="cloud-badge" id="cloudBadge" onclick="cloudRetry()" title="اضغط لإعادة المحاولة">☁ جارٍ الاتصال...</span>
+  </div>
+  <div class="toolbar">
+    <button class="nav-btn active-nav" data-view="dashboard" onclick="switchView('dashboard')">📊 لوح التحكم</button>
+    <button class="btn-add" onclick="openTxModal()"><span style="color:#818cf8;font-weight:900;">+</span> إضافة عملية شراء/بيع شركة</button>
+    <button class="nav-btn" data-view="transactions" onclick="switchView('transactions')">📒 سجل العمليات (<span id="countTx">0</span>)</button>
+    <button class="nav-btn" data-view="dividends" onclick="switchView('dividends')">💰 التوزيعات النقدية (<span id="countDiv">0</span>)</button>
+    <button class="nav-btn" data-view="compare" onclick="switchView('compare')">⚖️ مقارنة الشركات</button>
+    <button class="nav-btn" data-view="notebook" onclick="switchView('notebook')">🖼️ المراجعة بالصور (<span id="countPhotos">0</span>)</button>
+    <button id="undoBtn" onclick="undo()" title="تراجع">↶ تراجع (0)</button>
+    <button id="redoBtn" onclick="redo()" title="إعادة">↷ إعادة (0)</button>
+    <button onclick="openBackupModal()">💾 النسخ الاحتياطي</button>
+    <button onclick="toggleTheme()" id="themeBtn">☀️ الوضع النهاري</button>
   </div>
 </header>
 
@@ -537,7 +620,7 @@
     </div>
     <div class="modal-body">
       <p style="font-size:0.85rem;color:var(--muted);margin-top:0;">
-        يتم الحفظ تلقائياً في المتصفح وفي السحابة (Supabase). يمكنك تحميل ملف JSON أو نسخ/لصق الكود عند الحاجة.
+        يتم الحفظ تلقائياً في المتصفح وفي السحابة (Supabase) مع تحديث لحظي بين الأجهزة. يمكنك تحميل ملف JSON أو نسخ/لصق الكود عند الحاجة.
       </p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
         <button class="primary" onclick="downloadJSON()">⬇ تحميل ملف JSON</button>
@@ -556,6 +639,7 @@
 
 <div class="toast" id="toast">تم الحفظ تلقائياً</div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const STORAGE_KEY = 'tadawul_portfolio_v2_clean';
 const DIRTY_KEY = 'tadawul_portfolio_dirty';
@@ -569,7 +653,7 @@ let state = {
   dividends: [],
   currentPrices: {},
   notebookPhotos: [],
-  dark: false
+  dark: true
 };
 let historyStack = [];
 let redoStack = [];
@@ -671,8 +755,12 @@ function redo() {
 }
 
 function updateUndoRedoButtons() {
-  document.getElementById('undoBtn').disabled = historyStack.length === 0;
-  document.getElementById('redoBtn').disabled = redoStack.length === 0;
+  const u = document.getElementById('undoBtn');
+  const r = document.getElementById('redoBtn');
+  u.disabled = historyStack.length === 0;
+  r.disabled = redoStack.length === 0;
+  u.textContent = '↶ تراجع (' + historyStack.length + ')';
+  r.textContent = '↷ إعادة (' + redoStack.length + ')';
 }
 
 function toggleTheme() {
@@ -683,19 +771,44 @@ function toggleTheme() {
 
 function applyTheme() {
   document.body.classList.toggle('dark', state.dark);
-  document.getElementById('themeBtn').textContent = state.dark ? '☀️ وضع النهار' : '🌙 الوضع الليلي';
+  document.getElementById('themeBtn').textContent = state.dark ? '☀️ الوضع النهاري' : '🌙 الوضع الليلي';
 }
 
-/* ===== المزامنة مع Supabase ===== */
+/* ===== المزامنة اللحظية مع Supabase Realtime ===== */
+const ROW_ID = 'global_state';
+const DEVICE_ID = (function () {
+  try {
+    let d = localStorage.getItem('tadawul_device_id');
+    if (!d) {
+      d = 'dev_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+      localStorage.setItem('tadawul_device_id', d);
+    }
+    return d;
+  } catch (e) {
+    return 'dev_' + Math.random().toString(36).slice(2, 10);
+  }
+})();
+
+let sb = null;
+let rtChannel = null;
+let rtOk = false;
 let cloudReady = false;
 let cloudSaving = false;
 let cloudPending = false;
 let cloudTimer = null;
 let cloudRetryTimer = null;
+let photosTimer = null;
 let cloudPhotoIds = new Set();
+let lastRemoteStamp = '';
+let deferredRemote = null;
 
-function sbHeaders(extra) {
-  return Object.assign({ 'apikey': SB_KEY, 'Content-Type': 'application/json' }, extra || {});
+function initClient() {
+  if (sb) return true;
+  if (!window.supabase || !window.supabase.createClient) return false;
+  sb = window.supabase.createClient(SB_URL, SB_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+  return true;
 }
 
 function setCloudStatus(text, cls) {
@@ -710,62 +823,89 @@ function isDirty() {
 function setDirty(v) {
   try { if (v) localStorage.setItem(DIRTY_KEY, '1'); else localStorage.removeItem(DIRTY_KEY); } catch (e) {}
 }
+function hasPendingLocal() {
+  return cloudTimer !== null || cloudSaving || cloudPending;
+}
+function isSeed(remote) {
+  return !remote || !Array.isArray(remote.transactions);
+}
+function readyBadge() {
+  setCloudStatus(rtOk ? '⚡ محفوظ تلقائياً ✓' : 'محفوظ تلقائياً ✓', 'ok');
+}
 
-function stateHasData(s) {
-  return !!(s && ((s.transactions && s.transactions.length) ||
-                  (s.dividends && s.dividends.length) ||
-                  (s.currentPrices && Object.keys(s.currentPrices).length)));
+async function fetchRow() {
+  const { data, error } = await sb.from('realtime_sync_state')
+    .select('state_data,updated_at,device').eq('id', ROW_ID).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function fetchPhotoMeta() {
+  const { data, error } = await sb.from('notebook_photos')
+    .select('id,label,photo_date').order('created_at', { ascending: true });
+  if (error) throw error;
+  return data || [];
+}
+
+async function fetchPhotoFull(ids) {
+  const out = [];
+  for (const id of ids) {
+    const { data, error } = await sb.from('notebook_photos')
+      .select('id,label,photo_date,data_url').eq('id', id).maybeSingle();
+    if (error) throw error;
+    if (data) out.push({ id: data.id, label: data.label || '', date: data.photo_date || '', dataUrl: data.data_url });
+  }
+  return out;
 }
 
 async function cloudLoad() {
   setCloudStatus('☁ جارٍ الاتصال...', '');
+  if (!initClient()) {
+    cloudReady = false;
+    setCloudStatus('⚠ تعذر تحميل مكتبة Supabase (تحقق من الإنترنت)', 'err');
+    clearTimeout(cloudRetryTimer);
+    cloudRetryTimer = setTimeout(cloudLoad, 15000);
+    return;
+  }
   try {
-    const r1 = await fetch(`${SB_URL}/rest/v1/portfolio_state?id=eq.main&select=data`, { headers: sbHeaders() });
-    if (!r1.ok) throw new Error('state ' + r1.status);
-    const rows = await r1.json();
-    const remote = rows[0] && rows[0].data ? rows[0].data : {};
+    const row = await fetchRow();
+    const remote = row ? row.state_data : null;
 
-    const r2 = await fetch(`${SB_URL}/rest/v1/notebook_photos?select=id,label,photo_date,data_url&order=created_at.asc`, { headers: sbHeaders() });
-    if (!r2.ok) throw new Error('photos ' + r2.status);
-    const photoRows = await r2.json();
-    const remotePhotos = photoRows.map(p => ({
-      id: p.id, label: p.label || '', date: p.photo_date || '', dataUrl: p.data_url
-    }));
-    cloudPhotoIds = new Set(remotePhotos.map(p => p.id));
+    const meta = await fetchPhotoMeta();
+    cloudPhotoIds = new Set(meta.map(m => m.id));
+    const localById = new Map(state.notebookPhotos.map(p => [p.id, p]));
+    const missing = meta.filter(m => !localById.has(m.id)).map(m => m.id);
+    const fetched = await fetchPhotoFull(missing);
+    const fetchedById = new Map(fetched.map(p => [p.id, p]));
+    const merged = [];
+    for (const m of meta) merged.push(localById.get(m.id) || fetchedById.get(m.id));
+    for (const p of state.notebookPhotos) if (!cloudPhotoIds.has(p.id)) merged.push(p);
+    const mergedClean = merged.filter(Boolean);
 
-    // دمج الصور: صور السحابة + الصور المحلية غير الموجودة فيها
-    const merged = [...remotePhotos];
-    for (const p of state.notebookPhotos) {
-      if (!cloudPhotoIds.has(p.id)) merged.push(p);
-    }
-
-    if (stateHasData(remote) && !isDirty()) {
-      // السحابة هي المرجع
+    if (row && !isSeed(remote) && !isDirty()) {
       state = {
         transactions: Array.isArray(remote.transactions) ? remote.transactions : [],
         dividends: Array.isArray(remote.dividends) ? remote.dividends : [],
         currentPrices: remote.currentPrices && typeof remote.currentPrices === 'object' ? remote.currentPrices : {},
-        notebookPhotos: merged,
-        dark: !!remote.dark
+        notebookPhotos: mergedClean,
+        dark: state.dark
       };
+      lastRemoteStamp = row.updated_at || '';
       historyStack = []; redoStack = [];
-      applyTheme();
       saveLocal();
       renderAll();
       updateUndoRedoButtons();
       cloudReady = true;
-      // لو كانت هناك صور محلية غير مرفوعة، نرفعها
-      if (merged.length !== remotePhotos.length) scheduleCloudSave(300);
-      else setCloudStatus('☁ محفوظ', 'ok');
+      if (mergedClean.length !== meta.length) scheduleCloudSave(300);
     } else {
-      // المحلي هو الأحدث أو السحابة فارغة: نرفع المحلي
-      state.notebookPhotos = merged;
+      state.notebookPhotos = mergedClean;
       saveLocal();
       renderAll();
       cloudReady = true;
-      if (stateHasData(state) || merged.length) scheduleCloudSave(200);
-      else setCloudStatus('☁ محفوظ', 'ok');
+      if (stateHasData(state) || mergedClean.length || isDirty()) scheduleCloudSave(200);
     }
+    subscribeRealtime();
+    if (!hasPendingLocal()) readyBadge();
   } catch (e) {
     cloudReady = false;
     setCloudStatus('⚠ لا يوجد اتصال بالسحابة', 'err');
@@ -774,62 +914,154 @@ async function cloudLoad() {
   }
 }
 
+/* ---- الاشتراك في القناة اللحظية ---- */
+function subscribeRealtime() {
+  if (rtChannel || !sb) return;
+  rtChannel = sb.channel('portfolio-sync-' + DEVICE_ID)
+    .on('postgres_changes',
+      { event: '*', schema: 'public', table: 'realtime_sync_state', filter: 'id=eq.' + ROW_ID },
+      payload => {
+        const n = payload && payload.new;
+        if (n && n.device === DEVICE_ID) return; // صدى تعديلي أنا
+        pullRemote();
+      })
+    .on('postgres_changes',
+      { event: '*', schema: 'public', table: 'notebook_photos' },
+      () => schedulePhotosPull(600))
+    .subscribe(status => {
+      if (status === 'SUBSCRIBED') {
+        rtOk = true;
+        if (!hasPendingLocal()) readyBadge();
+        pullRemote();            // تعويض أي تحديث فاتنا أثناء الانقطاع
+        schedulePhotosPull(300);
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        rtOk = false;
+        setCloudStatus('⚠ انقطع البث اللحظي (يعاد الاتصال تلقائياً)', 'err');
+      }
+    });
+}
+
+async function pullRemote() {
+  if (!cloudReady || !sb) return;
+  if (hasPendingLocal()) return;
+  try {
+    const row = await fetchRow();
+    if (!row) return;
+    if (row.device === DEVICE_ID) return;
+    if (row.updated_at && row.updated_at === lastRemoteStamp) return;
+    if (isSeed(row.state_data)) return;
+    lastRemoteStamp = row.updated_at || '';
+    applyRemote(row.state_data);
+  } catch (e) {}
+}
+
+function applyRemote(remote) {
+  if (hasPendingLocal()) return;
+  const f = document.activeElement;
+  if (f && f.classList && f.classList.contains('price-input')) {
+    deferredRemote = remote; // نؤجل حتى لا نقاطع المستخدم أثناء الكتابة
+    return;
+  }
+  state = {
+    transactions: Array.isArray(remote.transactions) ? remote.transactions : [],
+    dividends: Array.isArray(remote.dividends) ? remote.dividends : [],
+    currentPrices: remote.currentPrices && typeof remote.currentPrices === 'object' ? remote.currentPrices : {},
+    notebookPhotos: state.notebookPhotos,
+    dark: state.dark
+  };
+  historyStack = []; redoStack = [];
+  setDirty(false);
+  saveLocal();
+  renderAll();
+  updateUndoRedoButtons();
+  if (activeDetailKey) openDetailModal(activeDetailKey);
+  showToast('🔄 تم التحديث من جهاز آخر');
+}
+
+document.addEventListener('focusout', () => {
+  if (!deferredRemote) return;
+  const r = deferredRemote;
+  deferredRemote = null;
+  setTimeout(() => applyRemote(r), 80);
+});
+
+function schedulePhotosPull(delay) {
+  clearTimeout(photosTimer);
+  photosTimer = setTimeout(async () => {
+    if (hasPendingLocal()) { schedulePhotosPull(2000); return; }
+    try { await pullPhotos(); } catch (e) {}
+  }, delay || 600);
+}
+
+async function pullPhotos() {
+  if (!cloudReady || !sb) return;
+  const meta = await fetchPhotoMeta();
+  const cloudIds = new Set(meta.map(m => m.id));
+  const localIds = new Set(state.notebookPhotos.map(p => p.id));
+  const missing = meta.filter(m => !localIds.has(m.id)).map(m => m.id);
+  const added = await fetchPhotoFull(missing);
+  const removed = new Set([...cloudPhotoIds].filter(id => !cloudIds.has(id)));
+  let changed = false;
+  if (added.length) { state.notebookPhotos.push(...added); changed = true; }
+  if (removed.size) {
+    const before = state.notebookPhotos.length;
+    state.notebookPhotos = state.notebookPhotos.filter(p => !removed.has(p.id));
+    if (state.notebookPhotos.length !== before) changed = true;
+  }
+  cloudPhotoIds = cloudIds;
+  if (changed) { saveLocal(); renderAll(); }
+}
+
+/* ---- الإرسال (UPSERT على نفس السجل) ---- */
 function scheduleCloudSave(delay) {
   clearTimeout(cloudTimer);
   cloudTimer = setTimeout(cloudSave, delay);
 }
 
 async function cloudSave() {
-  if (!cloudReady) return;
+  cloudTimer = null;
+  if (!cloudReady || !sb) return;
   if (cloudSaving) { cloudPending = true; return; }
   cloudSaving = true;
   setCloudStatus('☁ جارٍ الحفظ...', '');
   try {
-    const body = {
-      id: 'main',
-      data: {
+    const stamp = new Date().toISOString();
+    const { error } = await sb.from('realtime_sync_state').upsert({
+      id: ROW_ID,
+      device: DEVICE_ID,
+      updated_at: stamp,
+      state_data: {
         transactions: state.transactions,
         dividends: state.dividends,
         currentPrices: state.currentPrices,
         dark: state.dark
       }
-    };
-    const r = await fetch(`${SB_URL}/rest/v1/portfolio_state?on_conflict=id`, {
-      method: 'POST',
-      headers: sbHeaders({ 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
-      body: JSON.stringify(body)
-    });
-    if (!r.ok) throw new Error('save ' + r.status);
+    }, { onConflict: 'id' });
+    if (error) throw error;
+    lastRemoteStamp = stamp;
 
     // مزامنة الصور (إضافة الجديد وحذف المحذوف)
     const localIds = new Set(state.notebookPhotos.map(p => p.id));
     for (const p of state.notebookPhotos) {
       if (cloudPhotoIds.has(p.id)) continue;
-      const pr = await fetch(`${SB_URL}/rest/v1/notebook_photos`, {
-        method: 'POST',
-        headers: sbHeaders({ 'Prefer': 'return=minimal' }),
-        body: JSON.stringify({
-          id: p.id,
-          label: p.label || null,
-          photo_date: p.date || null,
-          data_url: p.dataUrl
-        })
+      const { error: pe } = await sb.from('notebook_photos').insert({
+        id: p.id,
+        label: p.label || null,
+        photo_date: p.date || null,
+        data_url: p.dataUrl
       });
-      if (!pr.ok && pr.status !== 409) throw new Error('photo ' + pr.status);
+      if (pe && pe.code !== '23505') throw pe;
       cloudPhotoIds.add(p.id);
     }
     for (const id of [...cloudPhotoIds]) {
       if (localIds.has(id)) continue;
-      const dr = await fetch(`${SB_URL}/rest/v1/notebook_photos?id=eq.${encodeURIComponent(id)}`, {
-        method: 'DELETE',
-        headers: sbHeaders({ 'Prefer': 'return=minimal' })
-      });
-      if (!dr.ok) throw new Error('del ' + dr.status);
+      const { error: de } = await sb.from('notebook_photos').delete().eq('id', id);
+      if (de) throw de;
       cloudPhotoIds.delete(id);
     }
 
     if (!cloudPending) setDirty(false);
-    setCloudStatus('☁ محفوظ', 'ok');
+    readyBadge();
   } catch (e) {
     setCloudStatus('⚠ فشل الحفظ - اضغط للإعادة', 'err');
     clearTimeout(cloudRetryTimer);
@@ -846,6 +1078,20 @@ function cloudRetry() {
   clearTimeout(cloudRetryTimer);
   if (!cloudReady) cloudLoad();
   else scheduleCloudSave(0);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && cloudReady) {
+    pullRemote();
+    schedulePhotosPull(300);
+  }
+});
+window.addEventListener('online', () => cloudRetry());
+
+function stateHasData(s) {
+  return !!(s && ((s.transactions && s.transactions.length) ||
+                  (s.dividends && s.dividends.length) ||
+                  (s.currentPrices && Object.keys(s.currentPrices).length)));
 }
 
 /* ===== أدوات التنسيق والحساب ===== */
@@ -975,6 +1221,7 @@ function switchView(view) {
 }
 
 function renderAll() {
+  updateUndoRedoButtons();
   const holdings = computeHoldings();
   document.getElementById('countTx').textContent = state.transactions.length;
   document.getElementById('countDiv').textContent = state.dividends.length;
@@ -993,34 +1240,39 @@ function renderAll() {
   const divFromInvestedPct = totInvested > 0 ? (totDiv / totInvested) * 100 : 0;
   const divFromCurrentPct = totValue > 0 ? (totDiv / totValue) * 100 : 0;
 
+  const totShares = holdings.reduce((s, h) => s + h.shares, 0);
+  const ownedCount = holdings.filter(h => h.shares > 0).length;
+
   document.getElementById('summaryGrid').innerHTML = `
     <div class="stat-card">
       <div class="stat-label">1. إجمالي قيمة المحفظة الحالي</div>
-      <div class="stat-val">${fmt(totValue)} <small style="font-size:0.75rem;">ر.س</small></div>
+      <div class="stat-val">${fmt(totValue)} <small style="font-size:0.8rem;">ر.س</small></div>
+      <div class="stat-sub muted">إجمالي الأسهم المملوكة: ${fmtInt(totShares)} سهم</div>
     </div>
     <div class="stat-card">
       <div class="stat-label">2. إجمالي المبالغ المستثمرة</div>
-      <div class="stat-val">${fmt(totInvested)} <small style="font-size:0.75rem;">ر.س</small></div>
+      <div class="stat-val">${fmt(totInvested)} <small style="font-size:0.8rem;">ر.س</small></div>
+      <div class="stat-sub muted">عدد الشركات المملوكة: ${ownedCount}</div>
     </div>
     <div class="stat-card">
       <div class="stat-label">3. ربح/خسارة السعر (غير محقق)</div>
-      <div class="stat-val ${signClass(totPricePnL)}">${fmt(totPricePnL)} <small style="font-size:0.75rem;">ر.س</small></div>
-      <div class="stat-sub ${signClass(totPricePnL)}">(${fmt(pricePct)}%)</div>
+      <div class="stat-val ${signClass(totPricePnL) || 'pos'}">${fmt(totPricePnL)} <small style="font-size:0.8rem;">ر.س</small></div>
+      <div class="stat-sub ${signClass(totPricePnL) || 'pos'}">${fmt(pricePct)}%</div>
     </div>
     <div class="stat-card">
-      <div class="stat-label">4. مجموع الربح/خسارة مع التوزيع</div>
-      <div class="stat-val ${signClass(totAllPnL)}">${fmt(totAllPnL)} <small style="font-size:0.75rem;">ر.س</small></div>
-      <div class="stat-sub ${signClass(totAllPnL)}">(${fmt(allPct)}%)</div>
+      <div class="stat-label">4. مجموع الربح/الخسارة مع التوزيع</div>
+      <div class="stat-val ${signClass(totAllPnL) || 'pos'}">${fmt(totAllPnL)} <small style="font-size:0.8rem;">ر.س</small></div>
+      <div class="stat-sub ${signClass(totAllPnL) || 'pos'}">${fmt(allPct)}%</div>
     </div>
     <div class="stat-card">
       <div class="stat-label">5. التوزيعات من المبلغ المستثمر</div>
-      <div class="stat-val pos">${fmt(divFromInvestedPct)}%</div>
-      <div class="stat-sub pos">${fmt(totDiv)} ر.س</div>
+      <div class="stat-val gold">${fmt(divFromInvestedPct)}%</div>
+      <div class="stat-sub gold">إجمالي التوزيعات: ${fmt(totDiv)} ر.س</div>
     </div>
     <div class="stat-card">
       <div class="stat-label">6. التوزيعات من القيمة الحالية</div>
-      <div class="stat-val pos">${fmt(divFromCurrentPct)}%</div>
-      <div class="stat-sub pos">${fmt(totDiv)} ر.س</div>
+      <div class="stat-val gold">${fmt(divFromCurrentPct)}%</div>
+      <div class="stat-sub gold">إجمالي التوزيعات: ${fmt(totDiv)} ر.س</div>
     </div>
   `;
 
@@ -1033,40 +1285,7 @@ function renderAll() {
 
 function renderHoldingsTable(holdings) {
   const el = document.getElementById('holdingsPanel');
-  if (!holdings.length) {
-    el.innerHTML = `
-      <div class="empty-box">
-        <h3>محفظتك نظيفة وفارغة مبدئياً</h3>
-        <p>لا توجد شركات مسجلة حالياً. ابدأ بإضافة أول عملية شراء أو ارفع صورة من الدفتر.</p>
-        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
-          <button class="primary" onclick="openTxModal()">+ إضافة عملية شراء/بيع شركة</button>
-          <button onclick="switchView('notebook')">📷 المراجعة بالصور</button>
-        </div>
-      </div>`;
-    return;
-  }
-  el.innerHTML = `
-    <div class="panel-head">
-      <span class="panel-title">الشركات المملوكة في المحفظة</span>
-      <span style="font-size:0.8rem;color:var(--muted);">اضغط على اسم الشركة لعرض التفاصيل والتواريخ</span>
-    </div>
-    <div class="table-wrap">
-      <table class="striped-table">
-        <thead>
-          <tr>
-            <th>الشركة / الرمز</th>
-            <th>عدد الأسهم</th>
-            <th>متوسط التكلفة</th>
-            <th>المبلغ المستثمر</th>
-            <th>تعديل السعر الحالي</th>
-            <th>القيمة الحالية</th>
-            <th>ربح/خسارة السعر</th>
-            <th>مجموع الربح/الخسارة مع التوزيعات</th>
-            <th>نسب التوزيعات من المبلغ المستثمر و الحالي</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${holdings.map(h => `
+  const rows = holdings.map(h => `
             <tr>
               <td>
                 <span class="company-link" onclick="openDetailModal('${h.key}')">${h.name}</span>
@@ -1083,11 +1302,39 @@ function renderHoldingsTable(holdings) {
               <td class="${signClass(h.pricePnL)}"><strong>${fmt(h.pricePnL)}</strong> (${fmt(h.pricePnLPct)}%)</td>
               <td class="${signClass(h.totalPnL)}"><strong>${fmt(h.totalPnL)}</strong> (${fmt(h.totalPnLPct)}%)</td>
               <td class="pos"><strong>${fmt(h.divYieldInvested)}%</strong> / <strong>${fmt(h.divYieldCurrent)}%</strong></td>
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
+            </tr>`).join('');
+  const emptyBox = holdings.length ? '' : `
+    <div class="empty-box">
+      <h3>المحفظة فارغة حالياً (0 شركات · ${state.transactions.length} عمليات · ${state.dividends.length} توزيعات)</h3>
+      <p>ابدأ بإضافة أول عملية شراء لتظهر الشركة ومؤشراتها المحسوبة هنا فوراً</p>
+      <button class="btn-green" onclick="openTxModal()">+ أضف أول شركة الآن</button>
     </div>`;
+  el.innerHTML = `
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">الشركات المملوكة في المحفظة (${holdings.length})</div>
+        <div class="panel-hint">عدّل السعر الحالي في الخانة للتحديث الفوري، أو اضغط على اسم الشركة لفتح تفاصيلها الكاملة</div>
+      </div>
+      <button class="btn-green" onclick="openTxModal()">+ إضافة عملية شراء/بيع شركة</button>
+    </div>
+    <div class="table-wrap">
+      <table class="striped-table">
+        <thead>
+          <tr>
+            <th>الشركة / الرمز</th>
+            <th>عدد الأسهم</th>
+            <th>متوسط التكلفة</th>
+            <th>المبلغ المستثمر</th>
+            <th>تعديل السعر الحالي</th>
+            <th>القيمة الحالية</th>
+            <th>ربح/خسارة السعر</th>
+            <th>مجموع الربح/الخسارة مع التوزيعات</th>
+            <th>نسب التوزيعات من المبلغ المستثمر و الحالي</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>${emptyBox}`;
 }
 
 function renderTransactionsTable() {
