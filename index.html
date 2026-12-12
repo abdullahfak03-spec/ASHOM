@@ -64,13 +64,6 @@
     z-index: 30;
     box-shadow: var(--shadow);
   }
-  .brand {
-    font-size: 1.15rem;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
   .toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -216,7 +209,6 @@
     white-space: nowrap;
   }
 
-  /* نظام التسطير بألوان مختلفة */
   .striped-table tbody tr:nth-child(odd) {
     background-color: var(--row-even);
   }
@@ -257,7 +249,6 @@
     margin: 0 0 8px;
   }
 
-  /* صور الدفتر */
   .notebook-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
@@ -282,7 +273,6 @@
     font-size: 0.82rem;
   }
 
-  /* Modal */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -387,7 +377,6 @@
     opacity: 1;
   }
 
-  /* ===== المظهر الجديد للصفحة الرئيسية ===== */
   body.dark {
     background:
       radial-gradient(1100px 560px at 85% -8%, #1f3380 0%, transparent 62%),
@@ -487,34 +476,24 @@
 </header>
 
 <div class="container">
-  <!-- لوح التحكم (البطاقات الست + جدول الشركات المملوكة) -->
   <div id="view-dashboard">
     <div class="summary-grid" id="summaryGrid"></div>
     <div class="panel" id="holdingsPanel"></div>
   </div>
-
-  <!-- سجل العمليات -->
   <div id="view-transactions" style="display:none;">
     <div class="panel" id="transactionsPanel"></div>
   </div>
-
-  <!-- التوزيعات النقدية -->
   <div id="view-dividends" style="display:none;">
     <div class="panel" id="dividendsPanel"></div>
   </div>
-
-  <!-- مقارنة الشركات -->
   <div id="view-compare" style="display:none;">
     <div class="panel" id="comparePanel"></div>
   </div>
-
-  <!-- المراجعة بالصور (صور الدفتر) -->
   <div id="view-notebook" style="display:none;">
     <div class="panel" id="notebookPanel"></div>
   </div>
 </div>
 
-<!-- نافذة إضافة / تعديل عملية شراء أو بيع -->
 <div class="modal-backdrop" id="txModal">
   <div class="modal" style="max-width:560px;">
     <div class="modal-header">
@@ -565,7 +544,6 @@
   </div>
 </div>
 
-<!-- نافذة إضافة / تعديل توزيعة نقدية -->
 <div class="modal-backdrop" id="divModal">
   <div class="modal" style="max-width:520px;">
     <div class="modal-header">
@@ -600,7 +578,6 @@
   </div>
 </div>
 
-<!-- نافذة تفاصيل الشركة -->
 <div class="modal-backdrop" id="detailModal">
   <div class="modal">
     <div class="modal-header">
@@ -611,7 +588,6 @@
   </div>
 </div>
 
-<!-- نافذة النسخ الاحتياطي -->
 <div class="modal-backdrop" id="backupModal">
   <div class="modal" style="max-width:580px;">
     <div class="modal-header">
@@ -644,7 +620,6 @@
 const STORAGE_KEY = 'tadawul_portfolio_v2_clean';
 const DIRTY_KEY = 'tadawul_portfolio_dirty';
 
-/* ===== إعدادات Supabase ===== */
 const SB_URL = 'https://voeouyqlcumsodbmfnkp.supabase.co';
 const SB_KEY = 'sb_publishable_ZsqlZWK73k2f_HqBfWxI3g_ULZC-R5P';
 
@@ -699,7 +674,6 @@ function loadState() {
   applyTheme();
 }
 
-/* حفظ محلي فقط (بدون مزامنة سحابية) */
 function saveLocal() {
   const raw = JSON.stringify(state);
   try { localStorage.setItem(STORAGE_KEY, raw); } catch (e) {}
@@ -774,7 +748,6 @@ function applyTheme() {
   document.getElementById('themeBtn').textContent = state.dark ? '☀️ الوضع النهاري' : '🌙 الوضع الليلي';
 }
 
-/* ===== المزامنة اللحظية مع Supabase Realtime ===== */
 const ROW_ID = 'global_state';
 const DEVICE_ID = (function () {
   try {
@@ -914,7 +887,6 @@ async function cloudLoad() {
   }
 }
 
-/* ---- الاشتراك في القناة اللحظية ---- */
 function subscribeRealtime() {
   if (rtChannel || !sb) return;
   rtChannel = sb.channel('portfolio-sync-' + DEVICE_ID)
@@ -1012,7 +984,6 @@ async function pullPhotos() {
   if (changed) { saveLocal(); renderAll(); }
 }
 
-/* ---- الإرسال (UPSERT على نفس السجل) ---- */
 function scheduleCloudSave(delay) {
   clearTimeout(cloudTimer);
   cloudTimer = setTimeout(cloudSave, delay);
@@ -1093,7 +1064,6 @@ function stateHasData(s) {
                   (s.currentPrices && Object.keys(s.currentPrices).length)));
 }
 
-/* ===== أدوات التنسيق والحساب ===== */
 function fmt(n) {
   return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
