@@ -64,6 +64,13 @@
     z-index: 30;
     box-shadow: var(--shadow);
   }
+  .brand {
+    font-size: 1.15rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
   .toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -209,6 +216,7 @@
     white-space: nowrap;
   }
 
+  /* نظام التسطير بألوان مختلفة */
   .striped-table tbody tr:nth-child(odd) {
     background-color: var(--row-even);
   }
@@ -249,6 +257,7 @@
     margin: 0 0 8px;
   }
 
+  /* صور الدفتر */
   .notebook-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
@@ -273,6 +282,7 @@
     font-size: 0.82rem;
   }
 
+  /* Modal */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -377,6 +387,7 @@
     opacity: 1;
   }
 
+  /* ===== المظهر الجديد للصفحة الرئيسية ===== */
   body.dark {
     background:
       radial-gradient(1100px 560px at 85% -8%, #1f3380 0%, transparent 62%),
@@ -476,24 +487,34 @@
 </header>
 
 <div class="container">
+  <!-- لوح التحكم (البطاقات الست + جدول الشركات المملوكة) -->
   <div id="view-dashboard">
     <div class="summary-grid" id="summaryGrid"></div>
     <div class="panel" id="holdingsPanel"></div>
   </div>
+
+  <!-- سجل العمليات -->
   <div id="view-transactions" style="display:none;">
     <div class="panel" id="transactionsPanel"></div>
   </div>
+
+  <!-- التوزيعات النقدية -->
   <div id="view-dividends" style="display:none;">
     <div class="panel" id="dividendsPanel"></div>
   </div>
+
+  <!-- مقارنة الشركات -->
   <div id="view-compare" style="display:none;">
     <div class="panel" id="comparePanel"></div>
   </div>
+
+  <!-- المراجعة بالصور (صور الدفتر) -->
   <div id="view-notebook" style="display:none;">
     <div class="panel" id="notebookPanel"></div>
   </div>
 </div>
 
+<!-- نافذة إضافة / تعديل عملية شراء أو بيع -->
 <div class="modal-backdrop" id="txModal">
   <div class="modal" style="max-width:560px;">
     <div class="modal-header">
@@ -544,6 +565,7 @@
   </div>
 </div>
 
+<!-- نافذة إضافة / تعديل توزيعة نقدية -->
 <div class="modal-backdrop" id="divModal">
   <div class="modal" style="max-width:520px;">
     <div class="modal-header">
@@ -578,6 +600,7 @@
   </div>
 </div>
 
+<!-- نافذة تفاصيل الشركة -->
 <div class="modal-backdrop" id="detailModal">
   <div class="modal">
     <div class="modal-header">
@@ -588,6 +611,7 @@
   </div>
 </div>
 
+<!-- نافذة النسخ الاحتياطي -->
 <div class="modal-backdrop" id="backupModal">
   <div class="modal" style="max-width:580px;">
     <div class="modal-header">
@@ -620,6 +644,7 @@
 const STORAGE_KEY = 'tadawul_portfolio_v2_clean';
 const DIRTY_KEY = 'tadawul_portfolio_dirty';
 
+/* ===== إعدادات Supabase ===== */
 const SB_URL = 'https://voeouyqlcumsodbmfnkp.supabase.co';
 const SB_KEY = 'sb_publishable_ZsqlZWK73k2f_HqBfWxI3g_ULZC-R5P';
 
@@ -674,6 +699,7 @@ function loadState() {
   applyTheme();
 }
 
+/* حفظ محلي فقط (بدون مزامنة سحابية) */
 function saveLocal() {
   const raw = JSON.stringify(state);
   try { localStorage.setItem(STORAGE_KEY, raw); } catch (e) {}
@@ -748,6 +774,7 @@ function applyTheme() {
   document.getElementById('themeBtn').textContent = state.dark ? '☀️ الوضع النهاري' : '🌙 الوضع الليلي';
 }
 
+/* ===== المزامنة اللحظية مع Supabase Realtime ===== */
 const ROW_ID = 'global_state';
 const DEVICE_ID = (function () {
   try {
@@ -887,6 +914,7 @@ async function cloudLoad() {
   }
 }
 
+/* ---- الاشتراك في القناة اللحظية ---- */
 function subscribeRealtime() {
   if (rtChannel || !sb) return;
   rtChannel = sb.channel('portfolio-sync-' + DEVICE_ID)
@@ -894,7 +922,7 @@ function subscribeRealtime() {
       { event: '*', schema: 'public', table: 'realtime_sync_state', filter: 'id=eq.' + ROW_ID },
       payload => {
         const n = payload && payload.new;
-        if (n && n.device === DEVICE_ID) return;
+        if (n && n.device === DEVICE_ID) return; // صدى تعديلي أنا
         pullRemote();
       })
     .on('postgres_changes',
@@ -904,7 +932,7 @@ function subscribeRealtime() {
       if (status === 'SUBSCRIBED') {
         rtOk = true;
         if (!hasPendingLocal()) readyBadge();
-        pullRemote();
+        pullRemote();            // تعويض أي تحديث فاتنا أثناء الانقطاع
         schedulePhotosPull(300);
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         rtOk = false;
@@ -931,7 +959,7 @@ function applyRemote(remote) {
   if (hasPendingLocal()) return;
   const f = document.activeElement;
   if (f && f.classList && f.classList.contains('price-input')) {
-    deferredRemote = remote;
+    deferredRemote = remote; // نؤجل حتى لا نقاطع المستخدم أثناء الكتابة
     return;
   }
   state = {
@@ -984,6 +1012,7 @@ async function pullPhotos() {
   if (changed) { saveLocal(); renderAll(); }
 }
 
+/* ---- الإرسال (UPSERT على نفس السجل) ---- */
 function scheduleCloudSave(delay) {
   clearTimeout(cloudTimer);
   cloudTimer = setTimeout(cloudSave, delay);
@@ -1011,6 +1040,7 @@ async function cloudSave() {
     if (error) throw error;
     lastRemoteStamp = stamp;
 
+    // مزامنة الصور (إضافة الجديد وحذف المحذوف)
     const localIds = new Set(state.notebookPhotos.map(p => p.id));
     for (const p of state.notebookPhotos) {
       if (cloudPhotoIds.has(p.id)) continue;
@@ -1064,6 +1094,7 @@ function stateHasData(s) {
                   (s.currentPrices && Object.keys(s.currentPrices).length)));
 }
 
+/* ===== أدوات التنسيق والحساب ===== */
 function fmt(n) {
   return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -1394,39 +1425,35 @@ function renderDividendsTable() {
 
 function renderCompareTable(holdings) {
   const el = document.getElementById('comparePanel');
-  if (!holdings.length) {
-    el.innerHTML = `<div class="empty-box"><h3>مقارنة الشركات</h3><p>أضف شركات في المحفظة لعرض المقارنة بينها.</p></div>`;
+  if (holdings.length < 2) {
+    el.innerHTML = `<div class="empty-box"><h3>مقارنة الشركات</h3><p>أضف شركتين على الأقل لعرض المقارنة بينها.</p></div>`;
     return;
   }
   el.innerHTML = `
-    <div class="panel-head"><span class="panel-title">مقارنة الشركات (${holdings.length})</span></div>
+    <div class="panel-head"><span class="panel-title">مقارنة الشركات</span></div>
     <div class="table-wrap">
       <table class="striped-table">
         <thead>
           <tr>
             <th>الشركة / الرمز</th>
-            <th>عدد الأسهم</th>
-            <th>متوسط التكلفة</th>
             <th>المبلغ المستثمر</th>
-            <th>السعر الحالي</th>
             <th>القيمة الحالية</th>
             <th>ربح/خسارة السعر</th>
-            <th>مجموع الربح/الخسارة مع التوزيعات</th>
-            <th>نسب التوزيعات من المبلغ المستثمر و الحالي</th>
+            <th>التوزيعات النقدية</th>
+            <th>العائد الكلي مع التوزيعات</th>
+            <th>نسبة العائد الكلي</th>
           </tr>
         </thead>
         <tbody>
           ${holdings.map(h => `
             <tr>
               <td><strong>${h.name}</strong>${h.symbol ? ` / ${h.symbol}` : ''}</td>
-              <td>${fmtInt(h.shares)}</td>
-              <td>${fmt(h.avgCost)}</td>
               <td>${fmt(h.invested)}</td>
-              <td>${fmt(h.curPrice)}</td>
-              <td><strong>${fmt(h.currentValue)}</strong></td>
-              <td class="${signClass(h.pricePnL)}"><strong>${fmt(h.pricePnL)}</strong> (${fmt(h.pricePnLPct)}%)</td>
-              <td class="${signClass(h.totalPnL)}"><strong>${fmt(h.totalPnL)}</strong> (${fmt(h.totalPnLPct)}%)</td>
-              <td class="pos"><strong>${fmt(h.divYieldInvested)}%</strong> / <strong>${fmt(h.divYieldCurrent)}%</strong></td>
+              <td>${fmt(h.currentValue)}</td>
+              <td class="${signClass(h.pricePnL)}">${fmt(h.pricePnL)} (${fmt(h.pricePnLPct)}%)</td>
+              <td class="pos">${fmt(h.totalDiv)}</td>
+              <td class="${signClass(h.totalPnL)}"><strong>${fmt(h.totalPnL)}</strong></td>
+              <td class="${signClass(h.totalPnLPct)}"><strong>${fmt(h.totalPnLPct)}%</strong></td>
             </tr>
           `).join('')}
         </tbody>
