@@ -156,6 +156,9 @@
   i[data-ic] { display: inline-flex; align-items: center; font-style: normal; }
   .brand-icon .ic { width: 26px; height: 26px; color: #ffffff; stroke-width: 2.2; }
 
+  input[type="checkbox"].sel-box { width: 18px; height: 18px; padding: 0; accent-color: #22c55e; cursor: pointer; vertical-align: middle; }
+  #actPreview { font-size: 0.85rem; font-weight: 700; line-height: 1.8; margin-top: 12px; padding: 10px 12px; border: 1.5px dashed var(--border); border-radius: 10px; }
+
   @media (max-width: 700px) {
     header { position: static; }
     .brand-title { font-size: 1.3rem; }
@@ -177,6 +180,7 @@
   <div class="toolbar">
     <button class="nav-btn active-nav" data-view="dashboard" onclick="switchView('dashboard')"><i data-ic="dash"></i> لوح التحكم</button>
     <button class="btn-add" onclick="openTxModal()"><span style="color:#818cf8;font-weight:900;">+</span> إضافة عملية شراء/بيع شركة</button>
+    <button class="btn-add" onclick="openActionModal()"><i data-ic="split"></i> عملية استثنائية (تقسيم / أسهم مجانية)</button>
     <button class="nav-btn" data-view="transactions" onclick="switchView('transactions')"><i data-ic="book"></i> سجل العمليات (<span id="countTx">0</span>)</button>
     <button class="nav-btn" data-view="dividends" onclick="switchView('dividends')"><i data-ic="coins"></i> التوزيعات النقدية (<span id="countDiv">0</span>)</button>
     <button class="nav-btn" data-view="compare" onclick="switchView('compare')"><i data-ic="scale"></i> مقارنة الشركات</button>
@@ -193,7 +197,7 @@
     <div class="summary-grid" id="summaryGrid"></div>
     <div class="panel" id="holdingsPanel"></div>
   </div>
-  <div id="view-transactions" style="display:none;"><div class="panel" id="transactionsPanel"></div></div>
+  <div id="view-transactions" style="display:none;"><div class="panel" id="transactionsPanel"></div><div class="panel" id="actionsPanel" style="display:none;"></div></div>
   <div id="view-dividends" style="display:none;"><div class="panel" id="dividendsPanel"></div></div>
   <div id="view-compare" style="display:none;"><div class="panel" id="comparePanel"></div></div>
   <div id="view-notebook" style="display:none;"><div class="panel" id="notebookPanel"></div></div>
@@ -294,6 +298,73 @@
   </div>
 </div>
 
+<!-- نافذة العمليات الاستثنائية: تقسيم / أسهم مجانية -->
+<div class="modal-backdrop" id="actionModal">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-header">
+      <strong id="actModalTitle">عملية استثنائية: تقسيم / أسهم مجانية</strong>
+      <button class="small" onclick="closeModal('actionModal')"><i data-ic="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="actId">
+      <div class="form-grid">
+        <div>
+          <label>الشركة</label>
+          <select id="actCompany" onchange="onActionRatioInput()"></select>
+        </div>
+        <div>
+          <label>نوع العملية</label>
+          <select id="actType" onchange="onActionTypeChange()">
+            <option value="split">تقسيم أسهم</option>
+            <option value="bonus">أسهم مجانية (منحة)</option>
+          </select>
+        </div>
+        <div>
+          <label>تاريخ العملية</label>
+          <input type="date" id="actDate" onchange="onActionRatioInput()">
+        </div>
+        <div id="actFactorBox">
+          <label>كل سهم يصير كم سهم؟</label>
+          <input type="number" id="actFactor" step="any" min="0.0001" placeholder="مثال: 10" oninput="onActionRatioInput()">
+          <div class="hint-mini">مثال: تقسيم 1 إلى 10 ← اكتب 10.</div>
+        </div>
+        <div id="actRatioBox" style="display:none;">
+          <label>عدد الأسهم المجانية لكل سهم</label>
+          <input type="number" id="actRatio" step="any" min="0.0001" placeholder="مثال: 0.5" oninput="onActionRatioInput()">
+          <div class="hint-mini">مثال: نصف سهم لكل سهم ← اكتب 0.5.</div>
+        </div>
+        <div>
+          <label>عدد أسهمك بعد العملية (اختياري)</label>
+          <input type="number" id="actAfter" step="any" min="0" placeholder="0" oninput="onActionAfterInput()">
+          <div class="hint-mini">اكتب العدد النهائي في محفظتك وتُحسب النسبة تلقائياً.</div>
+        </div>
+        <div id="actFracBox" style="display:none;">
+          <label>وش سويت بكسر السهم؟</label>
+          <select id="actFracMode" onchange="onActionModeChange()">
+            <option value="complete">أكملته بسهم كامل (أضفت الباقي من جيبي)</option>
+            <option value="cash">أخذت مبلغه نقداً (يُسجَّل توزيعاً)</option>
+          </select>
+          <div class="hint-mini">مثال: كسر نصف سهم بسعر 64 ← استلمت 32، وأضفت 32 فصار سهماً كاملاً.</div>
+        </div>
+        <div>
+          <label>مبلغ الكسر المستلم (ريال)</label>
+          <input type="number" id="actCash" step="any" min="0" placeholder="مثال: 32">
+        </div>
+        <div id="actOwnBox">
+          <label>المبلغ اللي أضفته من جيبي (ريال)</label>
+          <input type="number" id="actOwn" step="any" min="0" placeholder="مثال: 32">
+          <div class="hint-mini">هذا هو المبلغ الذي يُضاف إلى المبلغ المستثمر. لا تسجّل شراء هذا السهم بنفسك حتى لا يتكرر.</div>
+        </div>
+      </div>
+      <div id="actPreview"></div>
+      <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;">
+        <button onclick="closeModal('actionModal')">إلغاء</button>
+        <button class="primary" onclick="saveAction()">حفظ العملية</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- نافذة تفاصيل الشركة -->
 <div class="modal-backdrop" id="detailModal">
   <div class="modal">
@@ -354,6 +425,7 @@ const ICONS = {
   x: '<path d="M18 6L6 18M6 6l12 12"/>',
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><path d="M12 15V3"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  split: '<path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.17-2.87L3 3"/><path d="m15 9 6-6"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'
 };
 function ic(name) {
@@ -371,7 +443,7 @@ const DIRTY_KEY = 'tadawul_portfolio_dirty';
 const SB_URL = 'https://voeouyqlcumsodbmfnkp.supabase.co';
 const SB_KEY = 'sb_publishable_ZsqlZWK73k2f_HqBfWxI3g_ULZC-R5P';
 
-let state = { transactions: [], dividends: [], currentPrices: {}, notebookPhotos: [], dark: true };
+let state = { transactions: [], dividends: [], currentPrices: {}, notebookPhotos: [], corporateActions: [], excluded: [], dark: true };
 let historyStack = [];
 let redoStack = [];
 let activeView = 'dashboard';
@@ -405,6 +477,8 @@ function loadState() {
         dividends: Array.isArray(parsed.dividends) ? parsed.dividends : [],
         currentPrices: parsed.currentPrices && typeof parsed.currentPrices === 'object' ? parsed.currentPrices : {},
         notebookPhotos: Array.isArray(parsed.notebookPhotos) ? parsed.notebookPhotos : [],
+        corporateActions: Array.isArray(parsed.corporateActions) ? parsed.corporateActions : [],
+        excluded: Array.isArray(parsed.excluded) ? parsed.excluded : [],
         dark: !!parsed.dark
       };
     } catch (e) {}
@@ -423,6 +497,8 @@ function saveLocal() {
       transactions: state.transactions,
       dividends: state.dividends,
       currentPrices: state.currentPrices,
+      corporateActions: state.corporateActions,
+      excluded: state.excluded,
       dark: state.dark
     });
     const encoded = btoa(unescape(encodeURIComponent(lightState)));
@@ -604,6 +680,8 @@ async function cloudLoad() {
         dividends: Array.isArray(remote.dividends) ? remote.dividends : [],
         currentPrices: remote.currentPrices && typeof remote.currentPrices === 'object' ? remote.currentPrices : {},
         notebookPhotos: mergedClean,
+        corporateActions: Array.isArray(remote.corporateActions) ? remote.corporateActions : [],
+        excluded: Array.isArray(remote.excluded) ? remote.excluded : [],
         dark: state.dark
       };
       lastRemoteStamp = row.updated_at || '';
@@ -683,6 +761,8 @@ function applyRemote(remote) {
     dividends: Array.isArray(remote.dividends) ? remote.dividends : [],
     currentPrices: remote.currentPrices && typeof remote.currentPrices === 'object' ? remote.currentPrices : {},
     notebookPhotos: state.notebookPhotos,
+    corporateActions: Array.isArray(remote.corporateActions) ? remote.corporateActions : [],
+    excluded: Array.isArray(remote.excluded) ? remote.excluded : [],
     dark: state.dark
   };
   historyStack = []; redoStack = [];
@@ -750,6 +830,8 @@ async function cloudSave() {
         transactions: state.transactions,
         dividends: state.dividends,
         currentPrices: state.currentPrices,
+        corporateActions: state.corporateActions,
+        excluded: state.excluded,
         dark: state.dark
       }
     }, { onConflict: 'id' });
@@ -806,6 +888,7 @@ window.addEventListener('online', () => cloudRetry());
 function stateHasData(s) {
   return !!(s && ((s.transactions && s.transactions.length) ||
                   (s.dividends && s.dividends.length) ||
+                  (s.corporateActions && s.corporateActions.length) ||
                   (s.currentPrices && Object.keys(s.currentPrices).length)));
 }
 
@@ -842,63 +925,115 @@ function companyKey(name, symbol) {
   return ((symbol || '').trim() || (name || '').trim()).toUpperCase();
 }
 
-function computeHoldings() {
-  const map = {};
-  const sortedTx = [...state.transactions].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+let lastActionEffects = {};
 
-  for (const tx of sortedTx) {
-    const key = companyKey(tx.name, tx.symbol);
-    if (!key) continue;
+/* يعيد بناء المراكز بترتيب التاريخ: عمليات البيع/الشراء + العمليات الاستثنائية (تقسيم / أسهم مجانية).
+   خيارات: beforeDate => يحسب فقط ما قبل هذا التاريخ، skipActionId => يتجاهل عملية استثنائية معيّنة (للتعديل). */
+function computeHoldings(opts) {
+  opts = opts || {};
+  const beforeDate = opts.beforeDate || null;
+  const skipId = opts.skipActionId || null;
+  const map = {};
+  const effects = {};
+
+  const ensure = (name, symbol) => {
+    const key = companyKey(name, symbol);
+    if (!key) return null;
     if (!map[key]) {
       map[key] = {
-        key, name: (tx.name || '').trim(), symbol: (tx.symbol || '').trim(),
-        shares: 0, invested: 0, realizedPnL: 0, totalDiv: 0, txList: [], divList: []
+        key, name: (name || '').trim(), symbol: (symbol || '').trim(),
+        shares: 0, invested: 0, realizedPnL: 0, totalDiv: 0, lastBuyPrice: null,
+        txList: [], divList: [], actionList: []
       };
     }
-    const item = map[key];
-    if (tx.name) item.name = tx.name.trim();
-    if (tx.symbol) item.symbol = tx.symbol.trim();
-    item.txList.push(tx);
+    return map[key];
+  };
 
-    const qty = Number(tx.shares) || 0;
-    const price = Number(tx.price) || 0;
-    if (tx.type === 'buy') {
-      item.shares += qty;
-      item.invested += qty * price;
-    } else if (tx.type === 'sell') {
-      const avg = item.shares > 0 ? item.invested / item.shares : 0;
-      const sellQty = Math.min(qty, item.shares);
-      item.realizedPnL += (price - avg) * sellQty;
-      item.invested -= avg * sellQty;
-      item.shares -= sellQty;
-      if (item.shares <= 0.000001) {
-        item.shares = 0;
-        item.invested = 0;
+  const events = [];
+  state.transactions.forEach((t, i) => events.push({ kind: 'tx', date: t.date || '', ord: 1, idx: i, t }));
+  (state.corporateActions || []).forEach((a, i) => {
+    if (a.id !== skipId) events.push({ kind: 'act', date: a.date || '', ord: 0, idx: i, a });
+  });
+  events.sort((x, y) => x.date.localeCompare(y.date) || x.ord - y.ord || x.idx - y.idx);
+
+  for (const ev of events) {
+    if (beforeDate && !(ev.date < beforeDate)) continue;
+
+    if (ev.kind === 'tx') {
+      const tx = ev.t;
+      const item = ensure(tx.name, tx.symbol);
+      if (!item) continue;
+      if (tx.name) item.name = tx.name.trim();
+      if (tx.symbol) item.symbol = tx.symbol.trim();
+      item.txList.push(tx);
+
+      const qty = Number(tx.shares) || 0;
+      const price = Number(tx.price) || 0;
+      if (tx.type === 'buy') {
+        item.shares += qty;
+        item.invested += qty * price;
+        item.lastBuyPrice = price;
+      } else if (tx.type === 'sell') {
+        const avg = item.shares > 0 ? item.invested / item.shares : 0;
+        const sellQty = Math.min(qty, item.shares);
+        item.realizedPnL += (price - avg) * sellQty;
+        item.invested -= avg * sellQty;
+        item.shares -= sellQty;
+        if (item.shares <= 0.000001) {
+          item.shares = 0;
+          item.invested = 0;
+        }
       }
+    } else {
+      const a = ev.a;
+      const item = ensure(a.name, a.symbol);
+      if (!item) continue;
+      const before = item.shares;
+      let after = before;
+      let added = 0;
+      if (before > 0) {
+        if (a.type === 'split') {
+          after = before * (Number(a.factor) || 1);
+        } else {
+          const raw = before * (Number(a.ratio) || 0);
+          const whole = Math.floor(raw + 1e-6);
+          const frac = raw - whole;
+          added = whole;
+          /* إكمال الكسر بسهم كامل: يزيد سهم واحد، والمبلغ المستثمر يزيد بما دفعته من جيبك فقط */
+          if (a.fracMode === 'complete' && frac > 1e-6) {
+            added += 1;
+            item.invested += Number(a.ownMoney) || 0;
+          }
+          after = before + added;
+        }
+      }
+      /* المبلغ المستثمر لا يتغير؛ يتغير العدد فقط، ومتوسط التكلفة يُحسب تلقائياً */
+      item.shares = after;
+      if (before > 0 && after > 0 && item.lastBuyPrice != null) {
+        item.lastBuyPrice = item.lastBuyPrice * before / after;
+      }
+      item.actionList.push(a);
+      effects[a.id] = { before, after, added };
     }
   }
 
-  for (const dv of state.dividends) {
-    const key = companyKey(dv.name, dv.symbol);
-    if (!key) continue;
-    if (!map[key]) {
-      map[key] = {
-        key, name: (dv.name || '').trim(), symbol: (dv.symbol || '').trim(),
-        shares: 0, invested: 0, realizedPnL: 0, totalDiv: 0, txList: [], divList: []
-      };
+  if (!beforeDate) {
+    for (const dv of state.dividends) {
+      const item = ensure(dv.name, dv.symbol);
+      if (!item) continue;
+      if (dv.name) item.name = dv.name.trim();
+      if (dv.symbol) item.symbol = dv.symbol.trim();
+      item.totalDiv += Number(dv.amount) || 0;
+      item.divList.push(dv);
     }
-    if (dv.name) map[key].name = dv.name.trim();
-    if (dv.symbol) map[key].symbol = dv.symbol.trim();
-    map[key].totalDiv += Number(dv.amount) || 0;
-    map[key].divList.push(dv);
+    if (!skipId) lastActionEffects = effects;
   }
 
   return Object.values(map).map(item => {
     const avgCost = item.shares > 0 ? item.invested / item.shares : 0;
-    const lastBuy = [...item.txList].reverse().find(t => t.type === 'buy');
     const curPrice = state.currentPrices[item.key] !== undefined
       ? Number(state.currentPrices[item.key])
-      : (lastBuy ? Number(lastBuy.price) : 0);
+      : (item.lastBuyPrice != null ? Math.round(item.lastBuyPrice * 10000) / 10000 : 0);
     const currentValue = item.shares * curPrice;
     const pricePnL = (currentValue - item.invested) + item.realizedPnL;
     const pricePnLPct = safePct(pricePnL, item.invested);
@@ -934,14 +1069,17 @@ function switchView(view) {
 
 function renderAll() {
   updateUndoRedoButtons();
-  const holdings = computeHoldings();
+  const holdingsAll = computeHoldings();
+  const excluded = Array.isArray(state.excluded) ? state.excluded : [];
+  const holdings = holdingsAll.filter(h => !excluded.includes(h.key));
   document.getElementById('countTx').textContent = state.transactions.length;
   document.getElementById('countDiv').textContent = state.dividends.length;
   document.getElementById('countPhotos').textContent = state.notebookPhotos.length;
 
   const dl = document.getElementById('companyNamesList');
-  dl.innerHTML = holdings.map(h => `<option value="${h.name}">`).join('');
+  dl.innerHTML = holdingsAll.map(h => `<option value="${h.name}">`).join('');
 
+  /* الإجماليات تُحسب من الشركات المختارة فقط */
   const totInvested = holdings.reduce((s, h) => s + h.invested, 0);
   const totValue = holdings.reduce((s, h) => s + h.currentValue, 0);
   const totPricePnL = holdings.reduce((s, h) => s + h.pricePnL, 0);
@@ -954,6 +1092,9 @@ function renderAll() {
 
   const totShares = holdings.reduce((s, h) => s + h.shares, 0);
   const ownedCount = holdings.filter(h => h.shares > 0).length;
+  const selNote = holdings.length < holdingsAll.length
+    ? `<div class="hint-mini" style="grid-column:1/-1;margin:0;">الإجماليات محسوبة لـ ${holdings.length} من ${holdingsAll.length} شركة (حسب المربعات المختارة في جدول الشركات).</div>`
+    : '';
 
   document.getElementById('summaryGrid').innerHTML = `
     <div class="stat-card">
@@ -988,19 +1129,38 @@ function renderAll() {
       <div class="stat-sub gold">إجمالي التوزيعات: ${fmt(totDiv)} ر.س</div>
       <div class="stat-formula">(إجمالي التوزيعات ÷ القيمة الحالية للمحفظة)<br>${fmt(totDiv)} ÷ ${fmt(totValue)}</div>
     </div>
+    ${selNote}
   `;
 
-  renderHoldingsTable(holdings);
+  renderHoldingsTable(holdingsAll);
   renderTransactionsTable();
+  renderActionsPanel();
   renderDividendsTable();
-  renderCompareTable(holdings);
+  renderCompareTable(holdingsAll);
   renderNotebookView();
+}
+
+function toggleIncluded(key, on) {
+  const set = new Set(state.excluded || []);
+  if (on) set.delete(key); else set.add(key);
+  state.excluded = [...set];
+  persistState(true);
+  renderAll();
+}
+
+function toggleAllIncluded(on) {
+  state.excluded = on ? [] : computeHoldings().map(h => h.key);
+  persistState(true);
+  renderAll();
 }
 
 function renderHoldingsTable(holdings) {
   const el = document.getElementById('holdingsPanel');
   const rows = holdings.map(h => `
             <tr>
+              <td style="text-align:center;">
+                <input type="checkbox" class="sel-box" title="احسب هذه الشركة ضمن الإجماليات" ${(state.excluded || []).includes(h.key) ? '' : 'checked'} onchange="toggleIncluded('${h.key}', this.checked)">
+              </td>
               <td>
                 <span class="company-link" onclick="openDetailModal('${h.key}')">${h.name}</span>
                 ${h.symbol ? ` <span style="color:var(--muted);font-size:0.78rem;">/ ${h.symbol}</span>` : ''}
@@ -1015,6 +1175,7 @@ function renderHoldingsTable(holdings) {
               <td><strong>${fmt(h.currentValue)}</strong></td>
               <td class="${signClass(h.pricePnL)}"><strong>${fmt(h.pricePnL)}</strong> (${fmt(h.pricePnLPct)}%)</td>
               <td class="${signClass(h.totalPnL)}"><strong>${fmt(h.totalPnL)}</strong> (${fmt(h.totalPnLPct)}%)</td>
+              <td class="gold"><strong>${fmt(h.totalDiv)}</strong> <small style="color:var(--muted);">ر.س</small></td>
               <td class="pos ratio-cell">
                 <strong>${fmt(h.divYieldInvested)}%</strong><small>من رأس المال المستثمر</small>
                 <strong>${fmt(h.divYieldCurrent)}%</strong><small style="margin-bottom:0;">من القيمة السوقية الحالية</small>
@@ -1038,6 +1199,7 @@ function renderHoldingsTable(holdings) {
       <table class="striped-table">
         <thead>
           <tr>
+            <th style="text-align:center;">ضمن الإجماليات<br><input type="checkbox" class="sel-box" id="selAllBox" title="تحديد الكل / إلغاء الكل" onchange="toggleAllIncluded(this.checked)"></th>
             <th>الشركة / الرمز</th>
             <th>عدد الأسهم</th>
             <th>متوسط التكلفة</th>
@@ -1046,12 +1208,19 @@ function renderHoldingsTable(holdings) {
             <th>القيمة الحالية</th>
             <th>ربح/خسارة السعر</th>
             <th>مجموع الربح/الخسارة مع التوزيعات</th>
+            <th>مجموع التوزيعات</th>
             <th>نسبة التوزيعات<br><small style="font-weight:600;color:var(--muted);">من المستثمر | من القيمة الحالية</small></th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
       </table>
     </div>${emptyBox}`;
+  const sa = document.getElementById('selAllBox');
+  if (sa) {
+    const inc = holdings.filter(x => !(state.excluded || []).includes(x.key)).length;
+    sa.checked = holdings.length > 0 && inc === holdings.length;
+    sa.indeterminate = inc > 0 && inc < holdings.length;
+  }
 }
 
 function renderTransactionsTable() {
@@ -1101,6 +1270,54 @@ function renderTransactionsTable() {
     </div>`;
 }
 
+function renderActionsPanel() {
+  const el = document.getElementById('actionsPanel');
+  const list = [...(state.corporateActions || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (!list.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
+  el.style.display = '';
+  el.innerHTML = `
+    <div class="panel-head">
+      <span class="panel-title">العمليات الاستثنائية (تقسيم / أسهم مجانية)</span>
+      <button class="primary small" onclick="openActionModal()">+ عملية استثنائية</button>
+    </div>
+    <div class="table-wrap">
+      <table class="striped-table" style="min-width:760px;">
+        <thead>
+          <tr>
+            <th>التاريخ</th>
+            <th>الشركة / الرمز</th>
+            <th>النوع</th>
+            <th>التفاصيل</th>
+            <th>الأسهم قبل ← بعد</th>
+            <th>كسر السهم</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map(a => {
+            const e = lastActionEffects[a.id] || { before: 0, after: 0, added: 0 };
+            const detail = a.type === 'split'
+              ? 'كل سهم يصير ' + fmtInt(a.factor) + ' سهم'
+              : fmtInt(a.ratio) + ' سهم مجاني لكل سهم (+' + fmtInt(e.added) + ' سهم)';
+            return `
+            <tr>
+              <td>${a.date || '-'}</td>
+              <td><strong>${a.name}</strong>${a.symbol ? ` / ${a.symbol}` : ''}</td>
+              <td class="gold"><strong>${a.type === 'split' ? 'تقسيم أسهم' : 'أسهم مجانية'}</strong></td>
+              <td>${detail}</td>
+              <td>${fmtInt(e.before)} ← <strong>${fmtInt(e.after)}</strong></td>
+              <td>${actCashCell(a)}</td>
+              <td>
+                <button class="small" onclick="openActionModal('${a.id}')">تعديل</button>
+                <button class="small danger" onclick="deleteAction('${a.id}')">حذف</button>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
 function renderDividendsTable() {
   const el = document.getElementById('dividendsPanel');
   const list = [...state.dividends].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -1129,7 +1346,7 @@ function renderDividendsTable() {
           ${list.map(dv => `
             <tr>
               <td>${dv.date || '-'}</td>
-              <td><strong>${dv.name}</strong>${dv.symbol ? ` / ${dv.symbol}` : ''}</td>
+              <td><strong>${dv.name}</strong>${dv.symbol ? ` / ${dv.symbol}` : ''}${dv.note ? ` <small style="color:var(--muted);">(${dv.note})</small>` : ''}</td>
               <td>${dv.shares != null ? fmtInt(dv.shares) : '-'}</td>
               <td>${dv.perShare != null ? fmtPS(dv.perShare) + ' ر.س' : '-'}</td>
               <td class="pos"><strong>${fmt(dv.amount)} ر.س</strong></td>
@@ -1160,7 +1377,7 @@ function renderCompareTable(holdings) {
             <th>المبلغ المستثمر</th>
             <th>القيمة الحالية</th>
             <th>ربح/خسارة السعر</th>
-            <th>التوزيعات النقدية</th>
+            <th>مجموع التوزيعات</th>
             <th>العائد الكلي مع التوزيعات</th>
             <th>نسبة العائد الكلي</th>
           </tr>
@@ -1247,8 +1464,34 @@ function openDetailModal(key) {
   activeDetailKey = key;
   document.getElementById('detailTitle').textContent = `تفاصيل الشركة: ${h.name} ${h.symbol ? '/ ' + h.symbol : ''}`;
 
-  const txSorted = [...h.txList].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const divSorted = [...h.divList].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const histRows = [
+    ...h.txList.map(t => ({
+      date: t.date || '',
+      html: `
+              <tr>
+                <td>${t.date || '-'}</td>
+                <td class="${t.type === 'buy' ? 'pos' : 'neg'}"><strong>${t.type === 'buy' ? 'شراء' : 'بيع'}</strong></td>
+                <td>${fmtInt(t.shares)}</td>
+                <td>${fmt(t.price)}</td>
+                <td>${fmt(t.shares * t.price)}</td>
+              </tr>`
+    })),
+    ...h.actionList.map(a => {
+      const e = lastActionEffects[a.id] || { before: 0, after: 0 };
+      return {
+        date: a.date || '',
+        html: `
+              <tr>
+                <td>${a.date || '-'}</td>
+                <td class="gold"><strong>${a.type === 'split' ? 'تقسيم' : 'أسهم مجانية'}</strong></td>
+                <td>${fmtInt(e.before)} ← ${fmtInt(e.after)}</td>
+                <td>${a.type === 'split' ? 'كل 1 ← ' + fmtInt(a.factor) : fmtInt(a.ratio) + ' لكل سهم'}</td>
+                <td>-</td>
+              </tr>`
+      };
+    })
+  ].sort((x, y) => y.date.localeCompare(x.date));
 
   document.getElementById('detailBody').innerHTML = `
     <div class="detail-metrics striped-list">
@@ -1265,27 +1508,19 @@ function openDetailModal(key) {
       <div class="metric-box striped-item"><div class="m-lbl">القيمة الحالية</div><div class="m-val">${fmt(h.currentValue)}</div></div>
       <div class="metric-box striped-item"><div class="m-lbl">ربح/خسارة السعر</div><div class="m-val ${signClass(h.pricePnL)}">${fmt(h.pricePnL)} (${fmt(h.pricePnLPct)}%)</div></div>
       <div class="metric-box striped-item"><div class="m-lbl">مجموع الربح/الخسارة مع التوزيعات</div><div class="m-val ${signClass(h.totalPnL)}">${fmt(h.totalPnL)} (${fmt(h.totalPnLPct)}%)</div></div>
+      <div class="metric-box striped-item"><div class="m-lbl">مجموع التوزيعات</div><div class="m-val gold">${fmt(h.totalDiv)} ر.س</div></div>
       <div class="metric-box striped-item">
         <div class="m-lbl">نسبة التوزيعات من رأس المال المستثمر / من القيمة السوقية الحالية</div>
         <div class="m-val pos">${fmt(h.divYieldInvested)}% / ${fmt(h.divYieldCurrent)}%</div>
       </div>
     </div>
 
-    <div class="section-sub">تواريخ عمليات الشراء والبيع (${txSorted.length})</div>
-    ${txSorted.length ? `
+    <div class="section-sub">تواريخ العمليات: شراء وبيع وتقسيم وأسهم مجانية (${histRows.length})</div>
+    ${histRows.length ? `
       <div class="table-wrap">
         <table class="striped-table" style="min-width:100%;">
-          <thead><tr><th>التاريخ</th><th>العملية</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>
-          <tbody>
-            ${txSorted.map(t => `
-              <tr>
-                <td>${t.date || '-'}</td>
-                <td class="${t.type === 'buy' ? 'pos' : 'neg'}"><strong>${t.type === 'buy' ? 'شراء' : 'بيع'}</strong></td>
-                <td>${fmtInt(t.shares)}</td>
-                <td>${fmt(t.price)}</td>
-                <td>${fmt(t.shares * t.price)}</td>
-              </tr>
-            `).join('')}
+          <thead><tr><th>التاريخ</th><th>العملية</th><th>الكمية</th><th>السعر / التفاصيل</th><th>الإجمالي</th></tr></thead>
+          <tbody>${histRows.map(r => r.html).join('')}
           </tbody>
         </table>
       </div>
@@ -1299,7 +1534,7 @@ function openDetailModal(key) {
           <tbody>
             ${divSorted.map(d => `
               <tr>
-                <td>${d.date || '-'}</td>
+                <td>${d.date || '-'}${d.note ? ` <small style="color:var(--muted);">(${d.note})</small>` : ''}</td>
                 <td>${d.shares != null ? fmtInt(d.shares) : '-'}</td>
                 <td>${d.perShare != null ? fmtPS(d.perShare) : '-'}</td>
                 <td class="pos"><strong>${fmt(d.amount)} ر.س</strong></td>
@@ -1440,7 +1675,7 @@ function saveDiv() {
   pushHistory();
   if (id) {
     const idx = state.dividends.findIndex(x => x.id === id);
-    if (idx > -1) state.dividends[idx] = { id, ...rec };
+    if (idx > -1) state.dividends[idx] = { id, ...rec, actionId: state.dividends[idx].actionId, note: state.dividends[idx].note };
   } else {
     state.dividends.push({ id: 'dv_' + Date.now(), ...rec });
   }
@@ -1457,11 +1692,207 @@ function deleteDiv(id) {
   renderAll();
 }
 
+/* ===== العمليات الاستثنائية: تقسيم الأسهم / الأسهم المجانية ===== */
+function actRound(v, d) { const f = Math.pow(10, d); return Math.round(v * f) / f; }
+
+function actSharesBefore() {
+  const key = document.getElementById('actCompany').value;
+  const date = document.getElementById('actDate').value;
+  if (!key) return 0;
+  const hit = computeHoldings({ beforeDate: date || null, skipActionId: document.getElementById('actId').value || null })
+    .find(x => x.key === key);
+  return hit ? hit.shares : 0;
+}
+
+/* حساب المنحة: أسهم كاملة + كسر + سهم إكمال (إن اخترت إكمال الكسر) */
+function actBonusCalc(b, r, mode) {
+  const raw = b * r;
+  const whole = Math.floor(raw + 1e-6);
+  const frac = actRound(raw - whole, 6);
+  const extra = mode === 'complete' && frac > 0 ? 1 : 0;
+  return { whole, frac, extra, after: b + whole + extra };
+}
+
+function actMode() { return document.getElementById('actFracMode').value; }
+
+function openActionModal(id = null) {
+  const hs = computeHoldings().filter(x => x.txList.length);
+  if (!hs.length) {
+    alert('أضف عملية شراء لشركة أولاً، ثم سجّل التقسيم أو الأسهم المجانية.');
+    return;
+  }
+  const a = id ? (state.corporateActions || []).find(x => x.id === id) : null;
+  const sel = document.getElementById('actCompany');
+  sel.innerHTML = hs.map(x => `<option value="${x.key}">${x.name}${x.symbol ? ' (' + x.symbol + ')' : ''}</option>`).join('');
+  document.getElementById('actModalTitle').textContent = a ? 'تعديل العملية الاستثنائية' : 'عملية استثنائية: تقسيم / أسهم مجانية';
+  document.getElementById('actId').value = a ? a.id : '';
+  if (a) sel.value = companyKey(a.name, a.symbol);
+  document.getElementById('actType').value = a ? a.type : 'split';
+  document.getElementById('actDate').value = a ? a.date : new Date().toISOString().slice(0, 10);
+  document.getElementById('actFactor').value = a && a.type === 'split' ? a.factor : '';
+  document.getElementById('actRatio').value = a && a.type === 'bonus' ? a.ratio : '';
+  document.getElementById('actAfter').value = '';
+  document.getElementById('actFracMode').value = a && a.fracMode ? a.fracMode : (a && a.cash ? 'cash' : 'complete');
+  document.getElementById('actCash').value = a && a.cash ? a.cash : '';
+  document.getElementById('actOwn').value = a && a.ownMoney ? a.ownMoney : '';
+  onActionTypeChange(true);
+  document.getElementById('actionModal').classList.add('open');
+}
+
+function onActionTypeChange(keepValues) {
+  const t = document.getElementById('actType').value;
+  document.getElementById('actFactorBox').style.display = t === 'split' ? '' : 'none';
+  document.getElementById('actRatioBox').style.display = t === 'bonus' ? '' : 'none';
+  document.getElementById('actFracBox').style.display = t === 'bonus' ? '' : 'none';
+  if (keepValues !== true) {
+    document.getElementById('actFactor').value = '';
+    document.getElementById('actRatio').value = '';
+    document.getElementById('actAfter').value = '';
+  }
+  onActionModeChange();
+}
+
+function onActionModeChange() {
+  const complete = actMode() === 'complete';
+  document.getElementById('actOwnBox').style.display = complete ? '' : 'none';
+  onActionRatioInput();
+}
+
+/* من النسبة إلى العدد النهائي */
+function onActionRatioInput() {
+  const t = document.getElementById('actType').value;
+  const b = actSharesBefore();
+  let after = '';
+  if (t === 'split') {
+    const f = numOrNull(document.getElementById('actFactor').value);
+    if (f !== null && f > 0) after = actRound(b * f, 4);
+  } else {
+    const r = numOrNull(document.getElementById('actRatio').value);
+    if (r !== null && r > 0) after = actBonusCalc(b, r, actMode()).after;
+  }
+  document.getElementById('actAfter').value = after;
+  previewAction();
+}
+
+/* من العدد النهائي إلى النسبة */
+function onActionAfterInput() {
+  const t = document.getElementById('actType').value;
+  const b = actSharesBefore();
+  const a = numOrNull(document.getElementById('actAfter').value);
+  if (b > 0 && a !== null && a > 0) {
+    if (t === 'split') {
+      document.getElementById('actFactor').value = actRound(a / b, 8);
+    } else if (a > b && actMode() === 'cash') {
+      document.getElementById('actRatio').value = actRound((a - b) / b, 8);
+    }
+  }
+  previewAction();
+}
+
+function previewAction() {
+  const el = document.getElementById('actPreview');
+  const t = document.getElementById('actType').value;
+  const b = actSharesBefore();
+  if (b <= 0) {
+    el.innerHTML = '<span class="neg">لا توجد أسهم لهذه الشركة قبل هذا التاريخ، فلن يكون للعملية أثر.</span>';
+    return;
+  }
+  if (t === 'split') {
+    const f = numOrNull(document.getElementById('actFactor').value);
+    el.innerHTML = f && f > 0
+      ? `الأسهم قبل العملية: <strong>${fmtInt(b)}</strong> ← بعدها: <strong>${fmtInt(b * f)}</strong>. المبلغ المستثمر ثابت ومتوسط التكلفة ينقسم تلقائياً.`
+      : `الأسهم قبل العملية: <strong>${fmtInt(b)}</strong>`;
+    return;
+  }
+  const r = numOrNull(document.getElementById('actRatio').value);
+  if (!(r && r > 0)) { el.innerHTML = `الأسهم قبل العملية: <strong>${fmtInt(b)}</strong>`; return; }
+  const c = actBonusCalc(b, r, actMode());
+  let html = `الأسهم قبل العملية: <strong>${fmtInt(b)}</strong> ← بعدها: <strong>${fmtInt(c.after)}</strong> (أسهم مجانية كاملة: ${fmtInt(c.whole)}`
+    + (c.extra ? ' + سهم أكملت به الكسر' : '') + ').';
+  if (c.frac > 0) {
+    html += `<br>الكسر: <strong>${c.frac}</strong> سهم.`;
+    html += c.extra
+      ? ' مبلغ الكسر المستلم لا يُحسب توزيعاً، والمبلغ المستثمر يزيد بما أضفته من جيبك فقط.'
+      : ' اكتب مبلغه المستلم نقداً ليُسجَّل ضمن التوزيعات.';
+  }
+  el.innerHTML = html;
+}
+
+function saveAction() {
+  const id = document.getElementById('actId').value;
+  const key = document.getElementById('actCompany').value;
+  const type = document.getElementById('actType').value;
+  const date = document.getElementById('actDate').value;
+  const factor = numOrNull(document.getElementById('actFactor').value);
+  const ratio = numOrNull(document.getElementById('actRatio').value);
+  const mode = actMode();
+  const cash = numOrNull(document.getElementById('actCash').value) || 0;
+  const own = numOrNull(document.getElementById('actOwn').value) || 0;
+  const h = computeHoldings().find(x => x.key === key);
+
+  if (!h || !date) { alert('اختر الشركة والتاريخ.'); return; }
+  if (type === 'split' && (factor === null || factor <= 0 || factor === 1)) {
+    alert('اكتب كم يصير كل سهم بعد التقسيم (مثال: 10).');
+    return;
+  }
+  if (type === 'bonus' && (ratio === null || ratio <= 0)) {
+    alert('اكتب عدد الأسهم المجانية لكل سهم (مثال: 0.5).');
+    return;
+  }
+  if (cash < 0 || own < 0) { alert('المبالغ لا يمكن أن تكون سالبة.'); return; }
+
+  const rec = { id: id || 'ca_' + Date.now(), type, name: h.name, symbol: h.symbol, date };
+  if (type === 'split') {
+    rec.factor = factor;
+  } else {
+    rec.ratio = ratio;
+    rec.fracMode = mode;
+    rec.cash = cash;
+    if (mode === 'complete') rec.ownMoney = own;
+  }
+
+  pushHistory();
+  if (!Array.isArray(state.corporateActions)) state.corporateActions = [];
+  const idx = state.corporateActions.findIndex(x => x.id === rec.id);
+  if (idx > -1) state.corporateActions[idx] = rec; else state.corporateActions.push(rec);
+
+  /* التوزيع النقدي يُسجَّل فقط إذا أخذت مبلغ الكسر نقداً (لا إذا أكملته بسهم) */
+  state.dividends = state.dividends.filter(d => d.actionId !== rec.id);
+  if (type === 'bonus' && mode === 'cash' && cash > 0) {
+    state.dividends.push({
+      id: 'dv_' + Date.now(), name: h.name, symbol: h.symbol, date,
+      amount: cash, shares: null, perShare: null, actionId: rec.id, note: 'كسر سهم'
+    });
+  }
+
+  closeModal('actionModal');
+  persistState();
+  renderAll();
+  showToast('تم الحفظ. حدّث السعر الحالي لشركة ' + h.name + ' إن تغيّر بعد العملية');
+}
+
+function deleteAction(id) {
+  if (!confirm('هل أنت متأكد من حذف هذه العملية الاستثنائية؟ (يُحذف معها مبلغ كسر السهم المسجّل لها)')) return;
+  pushHistory();
+  state.corporateActions = (state.corporateActions || []).filter(x => x.id !== id);
+  state.dividends = state.dividends.filter(d => d.actionId !== id);
+  persistState();
+  renderAll();
+}
+
+function actCashCell(a) {
+  if (a.type !== 'bonus') return '-';
+  if (a.fracMode === 'complete') return 'أُكمل بسهم (من جيبك ' + fmt(a.ownMoney || 0) + ' ر.س)';
+  return a.cash ? fmt(a.cash) + ' ر.س نقداً' : '-';
+}
+
 function openBackupModal() {
   const exportObj = {
     transactions: state.transactions,
     dividends: state.dividends,
     currentPrices: state.currentPrices,
+    corporateActions: state.corporateActions,
+    excluded: state.excluded,
     dark: state.dark
   };
   document.getElementById('jsonArea').value = JSON.stringify(exportObj, null, 2);
@@ -1473,6 +1904,8 @@ function downloadJSON() {
     transactions: state.transactions,
     dividends: state.dividends,
     currentPrices: state.currentPrices,
+    corporateActions: state.corporateActions,
+    excluded: state.excluded,
     dark: state.dark
   };
   const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
@@ -1498,6 +1931,8 @@ function importJSON() {
       dividends: Array.isArray(parsed.dividends) ? parsed.dividends : [],
       currentPrices: parsed.currentPrices && typeof parsed.currentPrices === 'object' ? parsed.currentPrices : {},
       notebookPhotos: state.notebookPhotos,
+      corporateActions: Array.isArray(parsed.corporateActions) ? parsed.corporateActions : [],
+      excluded: Array.isArray(parsed.excluded) ? parsed.excluded : [],
       dark: !!parsed.dark
     };
     applyTheme();
@@ -1513,7 +1948,7 @@ function importJSON() {
 function resetPortfolio() {
   if (!confirm('هل أنت متأكد من تصفير المحفظة وحذف جميع الشركات والعمليات؟')) return;
   pushHistory();
-  state = { transactions: [], dividends: [], currentPrices: {}, notebookPhotos: [], dark: state.dark };
+  state = { transactions: [], dividends: [], currentPrices: {}, notebookPhotos: [], corporateActions: [], excluded: [], dark: state.dark };
   persistState();
   renderAll();
   closeModal('backupModal');
