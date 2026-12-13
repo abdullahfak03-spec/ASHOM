@@ -164,9 +164,42 @@
     .brand-title { font-size: 1.3rem; }
     .stat-val { font-size: 1.35rem; }
   }
+
+  /* ===== شاشة الدخول / القفل + إعدادات الأمان ===== */
+  #lockScreen { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); background: var(--bg); overflow-y: auto; }
+  body.dark #lockScreen { background: radial-gradient(900px 500px at 85% -10%, #1f3380 0%, transparent 60%), radial-gradient(800px 480px at 5% 110%, #17265f 0%, transparent 58%), #0a1230; }
+  body.locked #lockScreen { display: flex; }
+  body.locked > header, body.locked > .container, body.locked .modal-backdrop { display: none !important; }
+  .lock-card { width: 100%; max-width: 410px; margin: auto; background: var(--solid); border: 1.5px solid var(--border); border-radius: 20px; padding: 26px 22px 20px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35); text-align: center; animation: lockIn 0.25s ease-out; }
+  .lock-card.shake { animation: lockShake 0.38s; }
+  @keyframes lockIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+  @keyframes lockShake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+  .lock-logo { width: 68px; height: 68px; border-radius: 18px; background: #ffffff; margin: 0 auto 12px; display: block; box-shadow: 0 0 22px rgba(34, 197, 94, 0.35); }
+  .lock-title { font-size: 1.35rem; font-weight: 800; margin: 0 0 4px; }
+  .lock-sub { font-size: 0.86rem; color: var(--muted); font-weight: 600; margin: 0 0 18px; line-height: 1.7; }
+  .lock-form { text-align: right; display: flex; flex-direction: column; gap: 12px; }
+  .pw-wrap { position: relative; }
+  .pw-wrap input { padding: 11px 12px 11px 46px; font-size: 1rem; border-radius: 11px; }
+  .pw-eye { position: absolute; left: 5px; top: 50%; transform: translateY(-50%); padding: 6px 8px; border: none !important; background: transparent !important; color: var(--muted); box-shadow: none !important; }
+  .lock-btn { width: 100%; justify-content: center; font-size: 1rem; padding: 12px; }
+  .lock-msg { min-height: 1.2em; font-size: 0.84rem; font-weight: 700; line-height: 1.6; }
+  .lock-msg.err { color: var(--red); }
+  .lock-msg.ok { color: var(--green); }
+  .lock-link { background: none !important; border: none !important; color: var(--primary); font-weight: 700; font-size: 0.85rem; padding: 6px; margin: 6px auto 0; text-decoration: underline; box-shadow: none !important; }
+  .lock-note { font-size: 0.75rem; color: var(--muted); font-weight: 600; line-height: 1.65; margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 10px; display: flex; gap: 6px; align-items: flex-start; text-align: right; }
+  .pw-meter { height: 6px; border-radius: 99px; background: var(--row-odd); overflow: hidden; margin-top: 6px; }
+  .pw-meter span { display: block; height: 100%; width: 0; transition: 0.2s; border-radius: 99px; }
+  .pw-meter-lbl { font-size: 0.72rem; color: var(--muted); font-weight: 700; margin-top: 4px; min-height: 1em; }
+  .rec-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.2rem; font-weight: 800; letter-spacing: 2px; direction: ltr; padding: 14px 10px; border: 2px dashed var(--gold); border-radius: 12px; color: var(--gold); user-select: all; -webkit-user-select: all; word-break: break-all; margin: 4px 0 12px; }
+  .rec-check { display: flex; gap: 8px; align-items: center; font-size: 0.85rem; font-weight: 700; color: var(--text); margin: 4px 0 12px; cursor: pointer; }
+  .rec-check input { width: 18px; height: 18px; accent-color: #22c55e; }
+  .sec-section { border: 1.5px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .sec-section h4 { margin: 0 0 10px; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; }
+  .btn-lock { border-color: rgba(250, 204, 21, 0.7); }
+  @media (max-width: 480px) { .lock-card { padding: 22px 16px 16px; border-radius: 16px; } .lock-title { font-size: 1.2rem; } }
 </style>
 </head>
-<body>
+<body class="locked">
 
 <header>
   <div class="brand-wrap">
@@ -188,6 +221,8 @@
     <button id="undoBtn" onclick="undo()" title="تراجع"><i data-ic="undo"></i> تراجع (0)</button>
     <button id="redoBtn" onclick="redo()" title="إعادة"><i data-ic="redo"></i> إعادة (0)</button>
     <button onclick="openBackupModal()"><i data-ic="save"></i> النسخ الاحتياطي</button>
+    <button class="btn-lock" onclick="secLock()" title="قفل المحفظة الآن وإخفاء البيانات"><i data-ic="lock"></i> قفل المحفظة</button>
+    <button onclick="openSecModal()" title="كلمة المرور والقفل التلقائي"><i data-ic="shield"></i> الأمان</button>
     <button onclick="toggleTheme()" id="themeBtn"><i data-ic="sun"></i> الوضع النهاري</button>
   </div>
 </header>
@@ -402,6 +437,80 @@
   </div>
 </div>
 
+<!-- شاشة الدخول / القفل -->
+<div id="lockScreen" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+  <div class="lock-card" id="lockCard"></div>
+</div>
+
+<!-- نافذة إعدادات الأمان -->
+<div class="modal-backdrop" id="secModal">
+  <div class="modal" style="max-width:580px;">
+    <div class="modal-header">
+      <strong>الأمان: كلمة المرور والقفل التلقائي</strong>
+      <button class="small" onclick="closeModal('secModal')"><i data-ic="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="sec-section">
+        <h4><i data-ic="key"></i> تغيير كلمة المرور</h4>
+        <form onsubmit="secChangePassword(); return false;" autocomplete="off">
+          <div class="form-grid">
+            <div style="grid-column:1/-1;">
+              <label>كلمة المرور الحالية</label>
+              <input type="password" id="secCur" autocomplete="current-password">
+            </div>
+            <div>
+              <label>كلمة المرور الجديدة</label>
+              <input type="password" id="secNew" autocomplete="new-password" oninput="secMeter(this.value, 'secMeter')">
+              <div class="pw-meter"><span id="secMeterBar"></span></div>
+              <div class="pw-meter-lbl" id="secMeterLbl"></div>
+            </div>
+            <div>
+              <label>تأكيد كلمة المرور الجديدة</label>
+              <input type="password" id="secNew2" autocomplete="new-password">
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+            <button class="primary" type="submit" id="secPwBtn">حفظ كلمة المرور الجديدة</button>
+          </div>
+        </form>
+        <div class="lock-msg" id="secPwMsg"></div>
+      </div>
+
+      <div class="sec-section">
+        <h4><i data-ic="lock"></i> قواعد القفل</h4>
+        <div class="hint-mini" style="margin:0;line-height:1.9;font-size:0.8rem;">
+          • التبديل إلى تبويب آخر أو الخروج المؤقت من المتصفح <strong>لا يقفل</strong> المحفظة.<br>
+          • إغلاق تبويب المحفظة أو المتصفح بالكامل ثم الفتح من جديد ← <strong>تُطلب كلمة المرور</strong>.<br>
+          • 30 دقيقة متواصلة بلا أي حركة أو نقر أو كتابة أو تعديل ← <strong>قفل تلقائي</strong> (تُحسب حتى لو كانت الصفحة في الخلفية).<br>
+          • زر «قفل المحفظة» يقفلها فوراً في أي وقت.
+        </div>
+      </div>
+
+      <div class="sec-section">
+        <h4><i data-ic="shield"></i> رمز الاسترداد (عند نسيان كلمة المرور)</h4>
+        <div class="hint-mini" style="margin:0 0 10px;">إذا فقدت رمز الاسترداد، أنشئ رمزاً جديداً هنا. الرمز القديم يتوقف عن العمل فوراً.</div>
+        <form onsubmit="secRegenRecovery(); return false;" autocomplete="off">
+          <label>كلمة المرور الحالية</label>
+          <div style="display:flex;gap:8px;">
+            <input type="password" id="secRecCur" autocomplete="current-password">
+            <button type="submit" id="secRecBtn" style="white-space:nowrap;">إنشاء رمز جديد</button>
+          </div>
+        </form>
+        <div id="secRecOut" style="margin-top:10px;"></div>
+        <div class="lock-msg" id="secRecMsg"></div>
+      </div>
+
+      <div class="hint-mini" style="line-height:1.8;">
+        كلمة المرور لا تُخزَّن كنص صريح؛ يُخزَّن منها بصمة مشتقة (PBKDF2-SHA-256 بـ 250,000 تكرار وملح عشوائي) في هذا المتصفح فقط، لذلك كل جهاز له كلمة مرور خاصة به.
+      </div>
+      <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+        <button onclick="closeModal('secModal')">إغلاق</button>
+        <button class="primary" onclick="secLock()"><i data-ic="lock"></i> قفل المحفظة الآن</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast">تم الحفظ تلقائياً</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -426,7 +535,13 @@ const ICONS = {
   download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><path d="M12 15V3"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   split: '<path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.17-2.87L3 3"/><path d="m15 9 6-6"/>',
-  trash: '<path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'
+  trash: '<path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+  lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2"/><path d="M17 6l3 3"/><path d="M15 8l2 2"/>',
+  eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff: '<path d="M17.9 17.9A10 10 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.1-5.9"/><path d="M9.9 4.2A9 9 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2"/><path d="M1 1l22 22"/>'
 };
 function ic(name) {
   return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
@@ -502,13 +617,16 @@ function saveLocal() {
       dark: state.dark
     });
     const encoded = btoa(unescape(encodeURIComponent(lightState)));
-    if (encoded.length < 32000) {
+    if (lockEnabled()) {
+      clearDataHash();
+    } else if (encoded.length < 32000) {
       history.replaceState(null, '', '#data=' + encoded);
     }
   } catch (e) {}
 }
 
 function persistState(silent = false) {
+  if (typeof secTouch === 'function') secTouch();
   saveLocal();
   try { localStorage.setItem(DIRTY_KEY, '1'); } catch (e) {}
   scheduleCloudSave(600);
@@ -1069,6 +1187,7 @@ function switchView(view) {
 
 function renderAll() {
   updateUndoRedoButtons();
+  if (APP_LOCKED) { secClearRendered(); return; }
   const holdingsAll = computeHoldings();
   const excluded = Array.isArray(state.excluded) ? state.excluded : [];
   const holdings = holdingsAll.filter(h => !excluded.includes(h.key));
@@ -1459,6 +1578,7 @@ function deletePhoto(id) {
 }
 
 function openDetailModal(key) {
+  if (APP_LOCKED) return;
   const h = computeHoldings().find(x => x.key === key);
   if (!h) return;
   activeDetailKey = key;
@@ -1959,9 +2079,556 @@ function closeModal(id) {
   if (id === 'detailModal') activeDetailKey = null;
 }
 
+/* =====================================================================
+   نظام الحماية بكلمة المرور (شاشة دخول + قفل يدوي وتلقائي + استرداد)
+   - كلمة المرور لا تُحفظ كنص؛ تُحفظ بصمة PBKDF2-SHA-256 مع ملح عشوائي.
+   - لا يمس بيانات المحفظة نفسها ولا التراجع/الإعادة ولا المزامنة.
+   ===================================================================== */
+var APP_LOCKED = true;
+const LOCK_KEY = 'tadawul_lock_v1';
+const LOCK_FAIL_KEY = 'tadawul_lock_fail_v1';
+const SEC_MIN_LEN = 6;
+const SEC_PBKDF2_ITER = 250000;
+const SEC_FALLBACK_ITER = 20000;
+const LOCK_SESSION_KEY = 'tadawul_lock_session_v1';   /* sessionStorage: يُمسح تلقائياً عند إغلاق التبويب/المتصفح */
+const SEC_IDLE_MS = 30 * 60 * 1000;                     /* 30 دقيقة عدم نشاط = 1800 ثانية */
+let secLastActivity = Date.now();
+let secLastSessionSave = 0;
+let secCountdown = null;
+
+/* ---- التخزين ---- */
+function secGetRec() {
+  try {
+    const r = JSON.parse(localStorage.getItem(LOCK_KEY));
+    return r && r.pw && r.pw.hash && r.pw.salt ? r : null;
+  } catch (e) { return null; }
+}
+function secSetRec(r) {
+  try { localStorage.setItem(LOCK_KEY, JSON.stringify(r)); return secGetRec() !== null; } catch (e) { return false; }
+}
+function lockEnabled() { return !!secGetRec(); }
+function clearDataHash() {
+  try {
+    if (location.hash && location.hash.startsWith('#data=')) history.replaceState(null, '', location.href.split('#')[0]);
+  } catch (e) {}
+}
+
+/* ---- أدوات التشفير ---- */
+function secRandBytes(n) {
+  const a = new Uint8Array(n);
+  try { crypto.getRandomValues(a); } catch (e) { for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256); }
+  return a;
+}
+function secHex(b) { return Array.from(b, x => x.toString(16).padStart(2, '0')).join(''); }
+function secUnhex(h) {
+  const a = new Uint8Array(h.length / 2);
+  for (let i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16);
+  return a;
+}
+function secHasSubtle() {
+  try { return !!(window.crypto && crypto.subtle && crypto.subtle.deriveBits); } catch (e) { return false; }
+}
+/* SHA-256 احتياطي (لمتصفحات أو بيئات لا تتيح crypto.subtle، مثل فتح الملف بدون https) */
+function secSha256Hex(str) {
+  const bytes = new TextEncoder().encode(str);
+  const K = [], H = [];
+  let n = 2, c = 0;
+  while (c < 64) {
+    let p = true;
+    for (let f = 2; f * f <= n; f++) if (n % f === 0) { p = false; break; }
+    if (p) {
+      if (c < 8) H[c] = (Math.pow(n, 1 / 2) * 4294967296) | 0;
+      K[c++] = (Math.pow(n, 1 / 3) * 4294967296) | 0;
+    }
+    n++;
+  }
+  const m = Array.from(bytes); m.push(0x80);
+  while (m.length % 64 !== 56) m.push(0);
+  const bitLen = bytes.length * 8;
+  for (let i = 7; i >= 0; i--) m.push(i >= 4 ? 0 : (bitLen >>> (i * 8)) & 255);
+  const ror = (x, k) => (x >>> k) | (x << (32 - k));
+  const h = H.slice(), w = new Array(64);
+  for (let o = 0; o < m.length; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = (m[o + 4 * i] << 24) | (m[o + 4 * i + 1] << 16) | (m[o + 4 * i + 2] << 8) | m[o + 4 * i + 3];
+    for (let i = 16; i < 64; i++) {
+      const x = w[i - 15], y = w[i - 2];
+      const s0 = ror(x, 7) ^ ror(x, 18) ^ (x >>> 3), s1 = ror(y, 17) ^ ror(y, 19) ^ (y >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+    }
+    let [a, b, cc, d, e, f, g, hh] = h;
+    for (let i = 0; i < 64; i++) {
+      const S1 = ror(e, 6) ^ ror(e, 11) ^ ror(e, 25), ch = (e & f) ^ (~e & g);
+      const t1 = (hh + S1 + ch + K[i] + w[i]) | 0;
+      const S0 = ror(a, 2) ^ ror(a, 13) ^ ror(a, 22), mj = (a & b) ^ (a & cc) ^ (b & cc);
+      const t2 = (S0 + mj) | 0;
+      hh = g; g = f; f = e; e = (d + t1) | 0; d = cc; cc = b; b = a; a = (t1 + t2) | 0;
+    }
+    h[0] = (h[0] + a) | 0; h[1] = (h[1] + b) | 0; h[2] = (h[2] + cc) | 0; h[3] = (h[3] + d) | 0;
+    h[4] = (h[4] + e) | 0; h[5] = (h[5] + f) | 0; h[6] = (h[6] + g) | 0; h[7] = (h[7] + hh) | 0;
+  }
+  return h.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+async function secDerive(secret, saltHex, iter, algo) {
+  if (algo === 'pbkdf2') {
+    if (!secHasSubtle()) throw new Error('nosubtle');
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: secUnhex(saltHex), iterations: iter, hash: 'SHA-256' }, key, 256);
+    return secHex(new Uint8Array(bits));
+  }
+  let h = secSha256Hex(saltHex + ':' + secret);
+  for (let i = 0; i < iter; i++) h = secSha256Hex(h + saltHex);
+  return h;
+}
+async function secMakeHash(secret) {
+  const algo = secHasSubtle() ? 'pbkdf2' : 'sha256x';
+  const salt = secHex(secRandBytes(16));
+  const iter = algo === 'pbkdf2' ? SEC_PBKDF2_ITER : SEC_FALLBACK_ITER;
+  return { algo, salt, iter, hash: await secDerive(secret, salt, iter, algo) };
+}
+function secEq(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+async function secVerify(secret, h) {
+  if (!h) return false;
+  return secEq(await secDerive(secret, h.salt, h.iter, h.algo), h.hash);
+}
+
+/* ---- رمز الاسترداد ---- */
+function secGenCode() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const b = secRandBytes(16);
+  let s = '';
+  for (let i = 0; i < 16; i++) { s += A[b[i] % 32]; if (i % 4 === 3 && i < 15) s += '-'; }
+  return s;
+}
+function secNormCode(c) {
+  return String(c || '')
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+    .toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+/* ---- الحد من المحاولات الخاطئة (إيقاف مؤقت متصاعد) ---- */
+function secFails() {
+  try { return JSON.parse(localStorage.getItem(LOCK_FAIL_KEY)) || { n: 0, until: 0 }; } catch (e) { return { n: 0, until: 0 }; }
+}
+function secWaitLeft() { return Math.max(0, (secFails().until || 0) - Date.now()); }
+function secRegFail() {
+  const f = secFails();
+  f.n = (f.n || 0) + 1;
+  if (f.n % 5 === 0) f.until = Date.now() + Math.min(30000 * Math.pow(2, f.n / 5 - 1), 15 * 60000);
+  try { localStorage.setItem(LOCK_FAIL_KEY, JSON.stringify(f)); } catch (e) {}
+  return f;
+}
+function secClearFails() { try { localStorage.removeItem(LOCK_FAIL_KEY); } catch (e) {} }
+function secFmtWait(s) { return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' دقيقة' : s + ' ثانية'; }
+function secApplyWait() {
+  const tick = () => {
+    const btn = document.getElementById('lkBtn');
+    const s = Math.ceil(secWaitLeft() / 1000);
+    if (s <= 0) {
+      clearInterval(secCountdown);
+      if (btn) btn.disabled = false;
+      secMsg('lkMsg', 'يمكنك المحاولة الآن.', 'ok');
+      return;
+    }
+    if (btn) btn.disabled = true;
+    secMsg('lkMsg', `محاولات خاطئة متكررة. انتظر ${secFmtWait(s)} ثم حاول مرة أخرى.`, 'err');
+  };
+  clearInterval(secCountdown);
+  tick();
+  secCountdown = setInterval(tick, 1000);
+}
+
+/* ---- أدوات الواجهة ---- */
+function secVal(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+function secMsg(id, text, cls) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'lock-msg' + (cls ? ' ' + cls : '');
+}
+function secBusy(id, busy, label) {
+  const b = document.getElementById(id);
+  if (!b) return;
+  if (busy) { b.dataset.label = b.innerHTML; b.disabled = true; b.innerHTML = label || 'جارٍ التحقق...'; }
+  else { b.disabled = false; if (b.dataset.label) b.innerHTML = b.dataset.label; }
+}
+function secShake() {
+  const c = document.getElementById('lockCard');
+  c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+}
+function secLogo() {
+  const img = document.querySelector('.brand-logo');
+  return img ? `<img class="lock-logo" src="${img.src}" alt="شعار مالي">` : '';
+}
+function secPwField(id, ph, ac, meter) {
+  return `<div class="pw-wrap">
+      <input type="password" id="${id}" placeholder="${ph}" autocomplete="${ac}" ${meter ? `oninput="secMeter(this.value,'${id}M')"` : ''}>
+      <button type="button" class="pw-eye" onclick="secToggleEye('${id}', this)" aria-label="إظهار أو إخفاء كلمة المرور">${ic('eye')}</button>
+    </div>${meter ? `<div class="pw-meter"><span id="${id}MBar"></span></div><div class="pw-meter-lbl" id="${id}MLbl"></div>` : ''}`;
+}
+function secToggleEye(id, btn) {
+  const i = document.getElementById(id);
+  const show = i.type === 'password';
+  i.type = show ? 'text' : 'password';
+  btn.innerHTML = ic(show ? 'eyeoff' : 'eye');
+}
+function secMeter(v, p) {
+  const bar = document.getElementById(p + 'Bar'), lbl = document.getElementById(p + 'Lbl');
+  if (!bar || !lbl) return;
+  if (!v) { bar.style.width = '0'; lbl.textContent = ''; return; }
+  let s = 0;
+  if (v.length >= SEC_MIN_LEN) s++;
+  if (v.length >= 10) s++;
+  if (/\d/.test(v) && /\D/.test(v)) s++;
+  if (/[^A-Za-z0-9؀-ۿ٠-٩]/.test(v)) s++;
+  if (v.length < SEC_MIN_LEN) s = 0;
+  const lv = [
+    ['25%', 'var(--red)', v.length < SEC_MIN_LEN ? `قصيرة (الحد الأدنى ${SEC_MIN_LEN})` : 'ضعيفة'],
+    ['25%', 'var(--red)', 'ضعيفة'],
+    ['50%', 'var(--gold)', 'متوسطة'],
+    ['75%', 'var(--primary)', 'جيدة'],
+    ['100%', 'var(--green)', 'قوية']
+  ][s];
+  bar.style.width = lv[0]; bar.style.background = lv[1]; lbl.textContent = 'قوة كلمة المرور: ' + lv[2];
+}
+function secCheckNew(a, b) {
+  if (a.length < SEC_MIN_LEN) return `كلمة المرور قصيرة؛ الحد الأدنى ${SEC_MIN_LEN} خانات.`;
+  if (a !== b) return 'كلمتا المرور غير متطابقتين، أعد كتابة التأكيد.';
+  return '';
+}
+function secCopyFrom(id, btn) {
+  const text = (document.getElementById(id) || {}).textContent || '';
+  const done = () => { if (btn) { btn.innerHTML = ic('check') + ' تم النسخ'; setTimeout(() => { btn.innerHTML = ic('copy') + ' نسخ الرمز'; }, 1800); } };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, () => {}); return; }
+  } catch (e) {}
+  try {
+    const r = document.createRange(); r.selectNodeContents(document.getElementById(id));
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand('copy'); done();
+  } catch (e) {}
+}
+function secFocus(id) {
+  setTimeout(() => { const el = document.getElementById(id); if (el && document.visibilityState !== 'hidden') el.focus(); }, 60);
+}
+
+/* ---- عرض شاشات القفل ---- */
+function secShow(view, data) {
+  data = data || {};
+  clearInterval(secCountdown);
+  const card = document.getElementById('lockCard');
+  const note = `<div class="lock-note">${ic('shield')}<span>كلمة المرور لا تُحفظ كنص؛ تُحفظ منها بصمة مشفّرة (PBKDF2-SHA-256 مع ملح عشوائي) في هذا المتصفح فقط.</span></div>`;
+
+  if (view === 'setup') {
+    card.innerHTML = `${secLogo()}
+      <h2 class="lock-title" id="lockTitle">حماية المحفظة بكلمة مرور</h2>
+      <p class="lock-sub">أنشئ كلمة مرور ليُطلب إدخالها عند كل فتح للتطبيق قبل عرض الأسهم والتوزيعات والأرصدة.</p>
+      <form class="lock-form" onsubmit="secDoSetup(); return false;" autocomplete="off">
+        <div><label>كلمة المرور الجديدة</label>${secPwField('lkNew', `${SEC_MIN_LEN} خانات على الأقل`, 'new-password', true)}</div>
+        <div><label>تأكيد كلمة المرور</label>${secPwField('lkNew2', 'أعد كتابة كلمة المرور', 'new-password', false)}</div>
+        <button class="primary lock-btn" type="submit" id="lkBtn">${ic('lock')} إنشاء كلمة المرور</button>
+        <div class="lock-msg" id="lkMsg" role="alert"></div>
+      </form>${note}`;
+    secFocus('lkNew');
+    return;
+  }
+
+  if (view === 'unlock') {
+    card.innerHTML = `${secLogo()}
+      <h2 class="lock-title" id="lockTitle">المحفظة مقفلة</h2>
+      <p class="lock-sub">أدخل كلمة المرور لعرض بيانات المحفظة.</p>
+      <form class="lock-form" onsubmit="secDoUnlock(); return false;">
+        <input type="text" autocomplete="username" value="مالي" style="display:none;" aria-hidden="true">
+        ${secPwField('lkPw', 'كلمة المرور', 'current-password', false)}
+        <button class="primary lock-btn" type="submit" id="lkBtn">${ic('unlock')} فتح المحفظة</button>
+        <div class="lock-msg" id="lkMsg" role="alert"></div>
+      </form>
+      <button class="lock-link" type="button" onclick="secShow('forgot')">نسيت كلمة المرور؟</button>`;
+    if (secWaitLeft() > 0) secApplyWait(); else secFocus('lkPw');
+    return;
+  }
+
+  if (view === 'forgot') {
+    const hasRc = !!(secGetRec() || {}).rc;
+    card.innerHTML = `${secLogo()}
+      <h2 class="lock-title" id="lockTitle">استعادة الدخول</h2>
+      <p class="lock-sub">أدخل رمز الاسترداد الذي ظهر لك عند إنشاء كلمة المرور، ثم اختر كلمة مرور جديدة.</p>
+      ${hasRc ? `<form class="lock-form" onsubmit="secDoForgot(); return false;" autocomplete="off">
+        <div><label>رمز الاسترداد</label>
+          <input type="text" id="lkCode" dir="ltr" placeholder="XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;padding:11px;">
+        </div>
+        <div><label>كلمة المرور الجديدة</label>${secPwField('lkNew', `${SEC_MIN_LEN} خانات على الأقل`, 'new-password', true)}</div>
+        <div><label>تأكيد كلمة المرور الجديدة</label>${secPwField('lkNew2', 'أعد كتابة كلمة المرور', 'new-password', false)}</div>
+        <button class="primary lock-btn" type="submit" id="lkBtn">${ic('key')} تعيين كلمة المرور الجديدة</button>
+        <div class="lock-msg" id="lkMsg" role="alert"></div>
+      </form>` : '<div class="lock-msg err" id="lkMsg">لا يوجد رمز استرداد محفوظ على هذا الجهاز.</div>'}
+      <button class="lock-link" type="button" onclick="secShow('unlock')">رجوع لتسجيل الدخول</button>
+      <div class="lock-note">${ic('warn')}<span><strong>فقدت رمز الاسترداد أيضاً؟</strong> امسح بيانات هذا الموقع من إعدادات المتصفح (Safari: الإعدادات ← Safari ← متقدم ← بيانات مواقع الويب. Chrome: إعدادات الموقع ← مسح البيانات)، ثم افتح التطبيق وأنشئ كلمة مرور جديدة. بيانات المحفظة تعود تلقائياً من السحابة بعد الدخول؛ ويُفضَّل تحميل نسخة JSON احتياطية دورياً.</span></div>`;
+    if (secWaitLeft() > 0) secApplyWait(); else secFocus('lkCode');
+    return;
+  }
+
+  if (view === 'recovery') {
+    card.innerHTML = `${secLogo()}
+      <h2 class="lock-title" id="lockTitle">${data.title || 'احفظ رمز الاسترداد'}</h2>
+      <p class="lock-sub">${data.sub || ''} هذا الرمز هو الطريقة الوحيدة لإعادة ضبط كلمة المرور إذا نسيتها، ويظهر <strong>مرة واحدة فقط</strong>. انسخه واحفظه خارج هذا الجهاز (مثل مدير كلمات المرور).</p>
+      <div class="rec-code" id="lkRec">${data.code}</div>
+      <button type="button" class="lock-btn" style="margin-bottom:10px;" onclick="secCopyFrom('lkRec', this)">${ic('copy')} نسخ الرمز</button>
+      <label class="rec-check"><input type="checkbox" id="lkSaved" onchange="document.getElementById('lkGo').disabled = !this.checked"> حفظت رمز الاسترداد في مكان آمن</label>
+      <button class="primary lock-btn" type="button" id="lkGo" disabled onclick="secUnlockApp()">${ic('unlock')} متابعة إلى المحفظة</button>`;
+    return;
+  }
+}
+
+/* ---- العمليات ---- */
+async function secDoSetup() {
+  const a = secVal('lkNew'), b = secVal('lkNew2');
+  const err = secCheckNew(a, b);
+  if (err) { secMsg('lkMsg', err, 'err'); secShake(); return; }
+  secBusy('lkBtn', true, 'جارٍ التشفير...');
+  try {
+    const pw = await secMakeHash(a);
+    const code = secGenCode();
+    const rc = await secMakeHash(secNormCode(code));
+    const rec = { v: 1, pw, rc, created: new Date().toISOString() };
+    if (!secSetRec(rec)) {
+      secBusy('lkBtn', false);
+      document.getElementById('lkMsg').innerHTML = 'تعذر حفظ كلمة المرور: التخزين المحلي غير متاح في هذا المتصفح (قد يكون وضع التصفح الخاص). '
+        + '<button type="button" class="lock-link" onclick="secUnlockApp()">متابعة بدون حماية مؤقتاً</button>';
+      document.getElementById('lkMsg').className = 'lock-msg err';
+      return;
+    }
+    secClearFails();
+    clearDataHash();
+    secShow('recovery', { code, title: 'تم إنشاء كلمة المرور' });
+  } catch (e) {
+    secBusy('lkBtn', false);
+    secMsg('lkMsg', 'تعذر إنشاء كلمة المرور في هذا المتصفح. جرّب متصفحاً حديثاً.', 'err');
+  }
+}
+
+async function secDoUnlock() {
+  if (secWaitLeft() > 0) { secApplyWait(); return; }
+  const inp = document.getElementById('lkPw');
+  const pw = inp ? inp.value : '';
+  if (!pw) { secMsg('lkMsg', 'اكتب كلمة المرور.', 'err'); secShake(); return; }
+  const r = secGetRec();
+  if (!r) { secShow('setup'); return; }
+  secBusy('lkBtn', true);
+  let ok = false;
+  try { ok = await secVerify(pw, r.pw); }
+  catch (e) {
+    secBusy('lkBtn', false);
+    secMsg('lkMsg', 'تعذّر التحقق: هذا المتصفح لا يدعم التشفير المطلوب. افتح التطبيق من نفس الرابط (https) الذي أنشأت عليه كلمة المرور.', 'err');
+    return;
+  }
+  if (ok) {
+    secClearFails();
+    /* ترقية صامتة للتشفير الأقوى إن كانت كلمة المرور أُنشئت بالطريقة الاحتياطية */
+    if (r.pw.algo !== 'pbkdf2' && secHasSubtle()) { try { r.pw = await secMakeHash(pw); secSetRec(r); } catch (e) {} }
+    secUnlockApp();
+    return;
+  }
+  secBusy('lkBtn', false);
+  const f = secRegFail();
+  inp.value = '';
+  secShake();
+  if (secWaitLeft() > 0) { secApplyWait(); return; }
+  const left = 5 - (f.n % 5);
+  secMsg('lkMsg', `كلمة المرور غير صحيحة. متبقٍ ${left} ${left === 1 ? 'محاولة' : (left === 2 ? 'محاولتان' : 'محاولات')} قبل الإيقاف المؤقت.`, 'err');
+  secFocus('lkPw');
+}
+
+async function secDoForgot() {
+  if (secWaitLeft() > 0) { secApplyWait(); return; }
+  const r = secGetRec();
+  const code = secNormCode(secVal('lkCode'));
+  const a = secVal('lkNew'), b = secVal('lkNew2');
+  if (!r || !r.rc) { secMsg('lkMsg', 'لا يوجد رمز استرداد محفوظ على هذا الجهاز.', 'err'); return; }
+  if (code.length !== 16) { secMsg('lkMsg', 'رمز الاسترداد يتكون من 16 حرفاً ورقماً، مثل: ABCD-EFGH-JKLM-NPQR', 'err'); secShake(); return; }
+  const err = secCheckNew(a, b);
+  if (err) { secMsg('lkMsg', err, 'err'); secShake(); return; }
+  secBusy('lkBtn', true);
+  let ok = false;
+  try { ok = await secVerify(code, r.rc); } catch (e) { ok = false; }
+  if (!ok) {
+    secBusy('lkBtn', false);
+    secRegFail();
+    secShake();
+    if (secWaitLeft() > 0) secApplyWait(); else secMsg('lkMsg', 'رمز الاسترداد غير صحيح. تأكد من كتابته كما حفظته.', 'err');
+    return;
+  }
+  try {
+    r.pw = await secMakeHash(a);
+    const newCode = secGenCode();
+    r.rc = await secMakeHash(secNormCode(newCode));
+    secSetRec(r);
+    secClearFails();
+    secShow('recovery', { code: newCode, title: 'تم تعيين كلمة مرور جديدة', sub: 'رمز الاسترداد القديم لم يعد صالحاً، وهذا رمزك الجديد.' });
+  } catch (e) {
+    secBusy('lkBtn', false);
+    secMsg('lkMsg', 'تعذر حفظ كلمة المرور الجديدة.', 'err');
+  }
+}
+
+/* keepLast: عند استئناف جلسة قائمة نُبقي وقت آخر نشاط الحقيقي حتى يستمر عدّاد الـ30 دقيقة بدقة */
+function secUnlockApp(keepLast) {
+  APP_LOCKED = false;
+  clearInterval(secCountdown);
+  document.getElementById('lockCard').innerHTML = '';
+  document.body.classList.remove('locked');
+  if (keepLast !== true) secLastActivity = Date.now();
+  secSessionSave();
+  renderAll();
+  switchView(activeView);
+}
+
+function secLock() {
+  if (!lockEnabled() || APP_LOCKED) return;
+  APP_LOCKED = true;
+  secSessionClear();
+  try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+  document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+  activeDetailKey = null;
+  secClearRendered();
+  document.body.classList.add('locked');
+  secShow('unlock');
+}
+
+/* يمسح البيانات المعروضة من الصفحة أثناء القفل (البيانات نفسها محفوظة ولا تتأثر) */
+function secClearRendered() {
+  ['summaryGrid', 'holdingsPanel', 'transactionsPanel', 'actionsPanel', 'dividendsPanel', 'comparePanel', 'notebookPanel', 'detailBody', 'secRecOut']
+    .forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
+  const ja = document.getElementById('jsonArea'); if (ja) ja.value = '';
+  const dl = document.getElementById('companyNamesList'); if (dl) dl.innerHTML = '';
+}
+
+/* ---- الجلسة: تبقى مفتوحة عند التبديل بين التبويبات أو الخروج المؤقت ----
+   - تُحفظ في sessionStorage (خاص بهذا التبويب، ويُمسح عند إغلاق التبويب أو المتصفح بالكامل).
+   - مربوطة بكلمة المرور الحالية؛ تغييرها من جهاز/تبويب آخر يُبطل الجلسة.
+   - بيانات المحفظة نفسها تبقى في التخزين الدائم ولا تتأثر. */
+function secSig() { const r = secGetRec(); return r ? r.pw.salt + ':' + r.pw.hash.slice(0, 16) : ''; }
+function secSessionSave() {
+  if (APP_LOCKED) return;
+  secLastSessionSave = Date.now();
+  try { sessionStorage.setItem(LOCK_SESSION_KEY, JSON.stringify({ sig: secSig(), last: secLastActivity })); } catch (e) {}
+}
+function secSessionClear() { try { sessionStorage.removeItem(LOCK_SESSION_KEY); } catch (e) {} }
+function secSessionGet() {
+  try {
+    const x = JSON.parse(sessionStorage.getItem(LOCK_SESSION_KEY));
+    if (!x || !x.sig || x.sig !== secSig()) return null;
+    const now = Date.now();
+    if (!(x.last <= now + 60000) || now - x.last >= SEC_IDLE_MS) return null;
+    return x;
+  } catch (e) { return null; }
+}
+
+/* ---- القفل بعد 30 دقيقة متواصلة بلا نشاط ---- */
+function secIdleExpired() { return Date.now() - secLastActivity >= SEC_IDLE_MS; }
+function secCheckIdle() {
+  if (!APP_LOCKED && lockEnabled() && secIdleExpired()) secLock();
+}
+/* أي حركة أو نقر أو كتابة أو تمرير أو تعديل تُحدّث وقت آخر نشاط */
+function secTouch() {
+  if (APP_LOCKED) return;
+  if (secIdleExpired()) { secLock(); return; }   /* رجوع بعد انقضاء المدة: يُقفل ولا يُجدَّد */
+  secLastActivity = Date.now();
+  if (secLastActivity - secLastSessionSave > 5000) secSessionSave();
+}
+['pointerdown', 'pointermove', 'mousemove', 'keydown', 'input', 'change', 'touchstart', 'touchmove', 'wheel', 'scroll']
+  .forEach(ev => window.addEventListener(ev, secTouch, { passive: true, capture: true }));
+
+/* فحص دوري + فحص فوري عند الرجوع للتبويب (المؤقتات تتوقف أو تتباطأ في الخلفية،
+   لذا يُحسب الفرق الزمني الفعلي من وقت آخر نشاط وليس من المؤقت) */
+setInterval(secCheckIdle, 15000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') secCheckIdle();
+  else secSessionSave();
+});
+window.addEventListener('focus', secCheckIdle);
+window.addEventListener('pageshow', secCheckIdle);
+window.addEventListener('pagehide', secSessionSave);
+
+/* ---- نافذة إعدادات الأمان ---- */
+function openSecModal() {
+  if (APP_LOCKED) return;
+  const r = secGetRec();
+  if (!r) return;
+  ['secCur', 'secNew', 'secNew2', 'secRecCur'].forEach(id => { document.getElementById(id).value = ''; });
+  secMeter('', 'secMeter');
+  secMsg('secPwMsg', ''); secMsg('secRecMsg', '');
+  document.getElementById('secRecOut').innerHTML = '';
+  document.getElementById('secModal').classList.add('open');
+}
+
+async function secChangePassword() {
+  const r = secGetRec();
+  const cur = secVal('secCur'), a = secVal('secNew'), b = secVal('secNew2');
+  if (!r) return;
+  if (!cur) { secMsg('secPwMsg', 'اكتب كلمة المرور الحالية.', 'err'); return; }
+  const err = secCheckNew(a, b);
+  if (err) { secMsg('secPwMsg', err, 'err'); return; }
+  if (a === cur) { secMsg('secPwMsg', 'كلمة المرور الجديدة مطابقة للحالية؛ اختر كلمة مختلفة.', 'err'); return; }
+  secBusy('secPwBtn', true);
+  try {
+    if (!(await secVerify(cur, r.pw))) { secBusy('secPwBtn', false); secMsg('secPwMsg', 'كلمة المرور الحالية غير صحيحة.', 'err'); return; }
+    r.pw = await secMakeHash(a);
+    if (!secSetRec(r)) throw new Error('save');
+    secSessionSave();
+    ['secCur', 'secNew', 'secNew2'].forEach(id => { document.getElementById(id).value = ''; });
+    secMeter('', 'secMeter');
+    secMsg('secPwMsg', 'تم تغيير كلمة المرور بنجاح. رمز الاسترداد الحالي ما زال صالحاً.', 'ok');
+    showToast('تم تغيير كلمة المرور');
+  } catch (e) {
+    secMsg('secPwMsg', 'تعذر حفظ كلمة المرور الجديدة.', 'err');
+  }
+  secBusy('secPwBtn', false);
+}
+
+async function secRegenRecovery() {
+  const r = secGetRec();
+  const cur = secVal('secRecCur');
+  if (!r) return;
+  if (!cur) { secMsg('secRecMsg', 'اكتب كلمة المرور الحالية أولاً.', 'err'); return; }
+  secBusy('secRecBtn', true);
+  try {
+    if (!(await secVerify(cur, r.pw))) { secBusy('secRecBtn', false); secMsg('secRecMsg', 'كلمة المرور الحالية غير صحيحة.', 'err'); return; }
+    const code = secGenCode();
+    r.rc = await secMakeHash(secNormCode(code));
+    if (!secSetRec(r)) throw new Error('save');
+    document.getElementById('secRecCur').value = '';
+    document.getElementById('secRecOut').innerHTML = `
+      <div class="rec-code" id="secRecCode">${code}</div>
+      <button type="button" onclick="secCopyFrom('secRecCode', this)">${ic('copy')} نسخ الرمز</button>`;
+    secMsg('secRecMsg', 'تم إنشاء رمز جديد ويظهر الآن فقط؛ احفظه في مكان آمن. الرمز القديم لم يعد صالحاً.', 'ok');
+  } catch (e) {
+    secMsg('secRecMsg', 'تعذر إنشاء رمز الاسترداد.', 'err');
+  }
+  secBusy('secRecBtn', false);
+}
+
+function secInit() {
+  if (!lockEnabled()) { secShow('setup'); return; }
+  clearDataHash();
+  const sess = secSessionGet();
+  if (sess) {
+    /* نفس التبويب ولم يُغلق، وآخر نشاط أقل من 30 دقيقة: تستمر الجلسة بلا كلمة مرور */
+    secLastActivity = sess.last;
+    secUnlockApp(true);
+  } else {
+    secSessionClear();
+    secShow('unlock');
+  }
+}
+
 loadState();
 renderAll();
 cloudLoad();
+secInit();
 </script>
 </body>
 </html>
