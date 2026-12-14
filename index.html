@@ -196,6 +196,26 @@
   .sec-section { border: 1.5px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
   .sec-section h4 { margin: 0 0 10px; font-size: 0.95rem; display: flex; align-items: center; gap: 6px; }
   .btn-lock { border-color: rgba(250, 204, 21, 0.7); }
+  .btn-logout { border-color: rgba(255, 107, 122, 0.7); }
+  /* وضع العرض فقط: إخفاء كل أدوات الإضافة والتعديل والحذف والإعدادات الحساسة */
+  body.role-viewer [onclick^="openTxModal"], body.role-viewer [onclick^="openActionModal"],
+  body.role-viewer [onclick^="openDivModal"], body.role-viewer [onclick^="deleteTx"],
+  body.role-viewer [onclick^="deleteAction"], body.role-viewer [onclick^="deleteDiv"],
+  body.role-viewer [onclick^="deletePhoto"], body.role-viewer [onclick^="openBackupModal"],
+  body.role-viewer [onclick^="openSecModal"], body.role-viewer [onclick^="updateCurrentPrice"],
+  body.role-viewer #undoBtn, body.role-viewer #redoBtn,
+  body.role-viewer #notebookPanel .panel-head label,
+  body.role-viewer #transactionsPanel th:last-child, body.role-viewer #transactionsPanel td:last-child,
+  body.role-viewer #actionsPanel th:last-child, body.role-viewer #actionsPanel td:last-child,
+  body.role-viewer #dividendsPanel th:last-child, body.role-viewer #dividendsPanel td:last-child { display: none !important; }
+  body.role-viewer .price-input, body.role-viewer .sel-box, body.role-viewer #detailPriceInp { pointer-events: none; opacity: 0.8; }
+  /* تحديث الأسعار التلقائي */
+  .btn-prices { border-color: rgba(45, 224, 138, 0.75); background: rgba(34, 197, 94, 0.14); }
+  .btn-prices.is-busy .ic { animation: spinIc 0.9s linear infinite; }
+  @keyframes spinIc { to { transform: rotate(360deg); } }
+  .price-stamp { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .panel-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  body.role-viewer [onclick^="refreshPrices"] { display: none !important; }
   @media (max-width: 480px) { .lock-card { padding: 22px 16px 16px; border-radius: 16px; } .lock-title { font-size: 1.2rem; } }
 </style>
 </head>
@@ -214,6 +234,7 @@
     <button class="nav-btn active-nav" data-view="dashboard" onclick="switchView('dashboard')"><i data-ic="dash"></i> لوح التحكم</button>
     <button class="btn-add" onclick="openTxModal()"><span style="color:#818cf8;font-weight:900;">+</span> إضافة عملية شراء/بيع شركة</button>
     <button class="btn-add" onclick="openActionModal()"><i data-ic="split"></i> عملية استثنائية (تقسيم / أسهم مجانية)</button>
+    <button class="btn-prices" onclick="refreshPrices()" title="جلب السعر الحالي لكل شركة تلقائياً حسب رمزها"><i data-ic="refresh"></i> تحديث الأسعار</button>
     <button class="nav-btn" data-view="transactions" onclick="switchView('transactions')"><i data-ic="book"></i> سجل العمليات (<span id="countTx">0</span>)</button>
     <button class="nav-btn" data-view="dividends" onclick="switchView('dividends')"><i data-ic="coins"></i> التوزيعات النقدية (<span id="countDiv">0</span>)</button>
     <button class="nav-btn" data-view="compare" onclick="switchView('compare')"><i data-ic="scale"></i> مقارنة الشركات</button>
@@ -222,6 +243,7 @@
     <button id="redoBtn" onclick="redo()" title="إعادة"><i data-ic="redo"></i> إعادة (0)</button>
     <button onclick="openBackupModal()"><i data-ic="save"></i> النسخ الاحتياطي</button>
     <button class="btn-lock" onclick="secLock()" title="قفل المحفظة الآن وإخفاء البيانات"><i data-ic="lock"></i> قفل المحفظة</button>
+    <button class="btn-logout" onclick="secLogout()" title="إنهاء الجلسة والعودة لشاشة الدخول"><i data-ic="logout"></i> تسجيل الخروج</button>
     <button onclick="openSecModal()" title="كلمة المرور والقفل التلقائي"><i data-ic="shield"></i> الأمان</button>
     <button onclick="toggleTheme()" id="themeBtn"><i data-ic="sun"></i> الوضع النهاري</button>
   </div>
@@ -442,72 +464,101 @@
   <div class="lock-card" id="lockCard"></div>
 </div>
 
-<!-- نافذة إعدادات الأمان -->
+<!-- نافذة الأمان وكلمات المرور (تظهر فقط بالصلاحية الكاملة) -->
 <div class="modal-backdrop" id="secModal">
-  <div class="modal" style="max-width:580px;">
+  <div class="modal" style="max-width:600px;">
     <div class="modal-header">
-      <strong>الأمان: كلمة المرور والقفل التلقائي</strong>
+      <strong>الأمان وكلمات المرور</strong>
       <button class="small" onclick="closeModal('secModal')"><i data-ic="x"></i></button>
     </div>
     <div class="modal-body">
       <div class="sec-section">
-        <h4><i data-ic="key"></i> تغيير كلمة المرور</h4>
-        <form onsubmit="secChangePassword(); return false;" autocomplete="off">
-          <div class="form-grid">
-            <div style="grid-column:1/-1;">
-              <label>كلمة المرور الحالية</label>
-              <input type="password" id="secCur" autocomplete="current-password">
-            </div>
-            <div>
-              <label>كلمة المرور الجديدة</label>
-              <input type="password" id="secNew" autocomplete="new-password" oninput="secMeter(this.value, 'secMeter')">
-              <div class="pw-meter"><span id="secMeterBar"></span></div>
-              <div class="pw-meter-lbl" id="secMeterLbl"></div>
-            </div>
-            <div>
-              <label>تأكيد كلمة المرور الجديدة</label>
-              <input type="password" id="secNew2" autocomplete="new-password">
-            </div>
-          </div>
-          <div style="margin-top:10px;display:flex;justify-content:flex-end;">
-            <button class="primary" type="submit" id="secPwBtn">حفظ كلمة المرور الجديدة</button>
-          </div>
-        </form>
-        <div class="lock-msg" id="secPwMsg"></div>
+        <h4><i data-ic="key"></i> تأكيد الهوية</h4>
+        <label>كلمة مرور المشرف الحالية (مطلوبة لأي تغيير أدناه)</label>
+        <input type="password" id="secCur" autocomplete="current-password">
       </div>
 
       <div class="sec-section">
-        <h4><i data-ic="lock"></i> قواعد القفل</h4>
+        <h4><i data-ic="shield"></i> كلمة مرور المشرف (صلاحية كاملة)</h4>
+        <form onsubmit="secChangeRole('admin'); return false;" autocomplete="off">
+          <div class="form-grid">
+            <div>
+              <label>كلمة المرور الجديدة</label>
+              <input type="password" id="secAdmNew" autocomplete="new-password" oninput="secMeter(this.value, 'secAdmM')">
+              <div class="pw-meter"><span id="secAdmMBar"></span></div>
+              <div class="pw-meter-lbl" id="secAdmMLbl"></div>
+            </div>
+            <div>
+              <label>تأكيد كلمة المرور الجديدة</label>
+              <input type="password" id="secAdmNew2" autocomplete="new-password">
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+            <button class="primary" type="submit" id="secAdmBtn">حفظ كلمة مرور المشرف</button>
+          </div>
+        </form>
+        <div class="lock-msg" id="secAdmMsg"></div>
+      </div>
+
+      <div class="sec-section">
+        <h4><i data-ic="eye"></i> كلمة مرور المشاهدة (عرض فقط)</h4>
+        <form onsubmit="secChangeRole('viewer'); return false;" autocomplete="off">
+          <div class="form-grid">
+            <div>
+              <label>كلمة المرور الجديدة</label>
+              <input type="password" id="secViewNew" autocomplete="new-password" oninput="secMeter(this.value, 'secViewM')">
+              <div class="pw-meter"><span id="secViewMBar"></span></div>
+              <div class="pw-meter-lbl" id="secViewMLbl"></div>
+            </div>
+            <div>
+              <label>تأكيد كلمة المرور الجديدة</label>
+              <input type="password" id="secViewNew2" autocomplete="new-password">
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+            <button class="primary" type="submit" id="secViewBtn">حفظ كلمة مرور المشاهدة</button>
+          </div>
+        </form>
+        <div class="lock-msg" id="secViewMsg"></div>
+      </div>
+
+      <div class="sec-section">
+        <h4><i data-ic="lock"></i> قواعد الجلسة</h4>
         <div class="hint-mini" style="margin:0;line-height:1.9;font-size:0.8rem;">
-          • التبديل إلى تبويب آخر أو الخروج المؤقت من المتصفح <strong>لا يقفل</strong> المحفظة.<br>
+          • التبديل إلى تبويب آخر أو الخروج المؤقت من المتصفح <strong>لا يقفل</strong> المحفظة، وتبقى بنفس الصلاحية.<br>
           • إغلاق تبويب المحفظة أو المتصفح بالكامل ثم الفتح من جديد ← <strong>تُطلب كلمة المرور</strong>.<br>
-          • 30 دقيقة متواصلة بلا أي حركة أو نقر أو كتابة أو تعديل ← <strong>قفل تلقائي</strong> (تُحسب حتى لو كانت الصفحة في الخلفية).<br>
+          • 30 دقيقة متواصلة بلا أي حركة أو نقر أو كتابة أو تعديل ← <strong>قفل تلقائي</strong>.<br>
           • زر «قفل المحفظة» يقفلها فوراً في أي وقت.
         </div>
       </div>
 
       <div class="sec-section">
-        <h4><i data-ic="shield"></i> رمز الاسترداد (عند نسيان كلمة المرور)</h4>
-        <div class="hint-mini" style="margin:0 0 10px;">إذا فقدت رمز الاسترداد، أنشئ رمزاً جديداً هنا. الرمز القديم يتوقف عن العمل فوراً.</div>
-        <form onsubmit="secRegenRecovery(); return false;" autocomplete="off">
-          <label>كلمة المرور الحالية</label>
-          <div style="display:flex;gap:8px;">
-            <input type="password" id="secRecCur" autocomplete="current-password">
-            <button type="submit" id="secRecBtn" style="white-space:nowrap;">إنشاء رمز جديد</button>
-          </div>
-        </form>
+        <h4><i data-ic="key"></i> رمز الاسترداد (لإعادة ضبط كلمة مرور المشرف عند نسيانها)</h4>
+        <div class="hint-mini" style="margin:0 0 10px;">يستخدم كلمة مرور المشرف المكتوبة في «تأكيد الهوية». إنشاء رمز جديد يُبطل أي رمز سابق.</div>
+        <button type="button" id="secRecBtn" onclick="secRegenRecovery()">إنشاء رمز استرداد جديد</button>
         <div id="secRecOut" style="margin-top:10px;"></div>
         <div class="lock-msg" id="secRecMsg"></div>
       </div>
 
       <div class="hint-mini" style="line-height:1.8;">
-        كلمة المرور لا تُخزَّن كنص صريح؛ يُخزَّن منها بصمة مشتقة (PBKDF2-SHA-256 بـ 250,000 تكرار وملح عشوائي) في هذا المتصفح فقط، لذلك كل جهاز له كلمة مرور خاصة به.
+        كلمات المرور لا تُخزَّن كنص؛ تُخزَّن منها بصمات مشفّرة فقط (PBKDF2-SHA-256 بملح عشوائي)، وتُزامَن هذه البصمات بين أجهزتك ليصل أي تغيير فوراً.
       </div>
       <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
         <button onclick="closeModal('secModal')">إغلاق</button>
         <button class="primary" onclick="secLock()"><i data-ic="lock"></i> قفل المحفظة الآن</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- نافذة نتيجة تحديث الأسعار -->
+<div class="modal-backdrop" id="priceModal">
+  <div class="modal" style="max-width:780px;">
+    <div class="modal-header">
+      <strong>نتيجة تحديث الأسعار</strong>
+      <button class="small" onclick="closeModal('priceModal')"><i data-ic="x"></i></button>
+    </div>
+    <div class="modal-body" id="priceBody"></div>
   </div>
 </div>
 
@@ -537,6 +588,8 @@ const ICONS = {
   split: '<path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.17-2.87L3 3"/><path d="m15 9 6-6"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
   lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  refresh: '<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
   unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
   key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3L21 2"/><path d="M17 6l3 3"/><path d="M15 8l2 2"/>',
@@ -627,6 +680,7 @@ function saveLocal() {
 
 function persistState(silent = false) {
   if (typeof secTouch === 'function') secTouch();
+  if (SEC_ROLE === 'viewer') { saveLocal(); updateUndoRedoButtons(); return; }
   saveLocal();
   try { localStorage.setItem(DIRTY_KEY, '1'); } catch (e) {}
   scheduleCloudSave(600);
@@ -780,6 +834,7 @@ async function cloudLoad() {
   try {
     const row = await fetchRow();
     const remote = row ? row.state_data : null;
+    if (remote) secAdoptRemoteAuth(remote.auth);
 
     const meta = await fetchPhotoMeta();
     cloudPhotoIds = new Set(meta.map(m => m.id));
@@ -859,6 +914,7 @@ async function pullRemote() {
   try {
     const row = await fetchRow();
     if (!row) return;
+    if (row.state_data) secAdoptRemoteAuth(row.state_data.auth);
     if (row.device === DEVICE_ID) return;
     if (row.updated_at && row.updated_at === lastRemoteStamp) return;
     if (isSeed(row.state_data)) return;
@@ -935,10 +991,12 @@ function scheduleCloudSave(delay) {
 async function cloudSave() {
   cloudTimer = null;
   if (!cloudReady || !sb) return;
+  if (SEC_ROLE !== 'admin') { cloudBlockedPending = true; return; }
   if (cloudSaving) { cloudPending = true; return; }
   cloudSaving = true;
   setCloudStatus('☁ جارٍ الحفظ...', '');
   try {
+    try { const cur = await fetchRow(); if (cur && cur.state_data) secAdoptRemoteAuth(cur.state_data.auth); } catch (e2) {}
     const stamp = new Date().toISOString();
     const { error } = await sb.from('realtime_sync_state').upsert({
       id: ROW_ID,
@@ -950,7 +1008,8 @@ async function cloudSave() {
         currentPrices: state.currentPrices,
         corporateActions: state.corporateActions,
         excluded: state.excluded,
-        dark: state.dark
+        dark: state.dark,
+        auth: secGetAuth()
       }
     }, { onConflict: 'id' });
     if (error) throw error;
@@ -1257,6 +1316,7 @@ function renderAll() {
   renderDividendsTable();
   renderCompareTable(holdingsAll);
   renderNotebookView();
+  secApplyReadOnly();
 }
 
 function toggleIncluded(key, on) {
@@ -1311,8 +1371,12 @@ function renderHoldingsTable(holdings) {
       <div>
         <div class="panel-title">الشركات المملوكة في المحفظة (${holdings.length})</div>
         <div class="panel-hint">عدّل السعر الحالي في الخانة للتحديث الفوري، أو اضغط على اسم الشركة لفتح تفاصيلها الكاملة</div>
+        ${priceLastLine()}
       </div>
-      <button class="btn-green" onclick="openTxModal()">+ إضافة عملية شراء/بيع شركة</button>
+      <div class="panel-actions">
+        <button class="btn-prices" onclick="refreshPrices()">${ic('refresh')} تحديث الأسعار</button>
+        <button class="btn-green" onclick="openTxModal()">+ إضافة عملية شراء/بيع شركة</button>
+      </div>
     </div>
     <div class="table-wrap">
       <table class="striped-table">
@@ -1666,6 +1730,7 @@ function openDetailModal(key) {
     ` : '<p style="color:var(--muted);font-size:0.86rem;">لا توجد توزيعات مسجلة لهذه الشركة.</p>'}
   `;
   document.getElementById('detailModal').classList.add('open');
+  secApplyReadOnly();
 }
 
 function openTxModal(id = null) {
@@ -2080,33 +2145,180 @@ function closeModal(id) {
 }
 
 /* =====================================================================
-   نظام الحماية بكلمة المرور (شاشة دخول + قفل يدوي وتلقائي + استرداد)
-   - كلمة المرور لا تُحفظ كنص؛ تُحفظ بصمة PBKDF2-SHA-256 مع ملح عشوائي.
-   - لا يمس بيانات المحفظة نفسها ولا التراجع/الإعادة ولا المزامنة.
+   تحديث أسعار الأسهم تلقائياً (بصلاحية كاملة فقط)
+   - يجلب السعر حسب رمز الشركة عبر دالة Supabase: tadawul-prices
+   - يعدّل «السعر الحالي» لكل شركة مملوكة، مع إمكانية التراجع بزر «تراجع».
+   - وقت آخر تحديث يُحفظ ويُزامَن مع بقية البيانات، فيراه الجميع.
+   ===================================================================== */
+const PRICE_FN_URL = SB_URL + '/functions/v1/tadawul-prices';
+const PRICE_META_KEY = '__PRICES_AT__';          /* وقت آخر تحديث (داخل currentPrices حتى يُزامَن ويُحفظ احتياطياً) */
+const PRICE_AUTO_AFTER_MS = 15 * 60 * 1000;      /* تحديث تلقائي عند الدخول إذا مضى على آخر تحديث 15 دقيقة */
+let priceBusy = false;
+
+function priceValidSymbol(s) { return /^\d{4}$/.test(String(s || '').trim()); }
+function priceLastAt() { const v = Number((state.currentPrices || {})[PRICE_META_KEY]); return isFinite(v) && v > 0 ? v : 0; }
+function fmtDT(ms) {
+  if (!ms) return '-';
+  const d = new Date(ms), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function priceLastLine() {
+  const t = priceLastAt();
+  return t
+    ? `<div class="panel-hint price-stamp">${ic('refresh')} آخر تحديث تلقائي للأسعار: <strong>${fmtDT(t)}</strong> · المصدر Yahoo Finance (قد يتأخر حتى 15 دقيقة)</div>`
+    : '';
+}
+function priceSetBusy(on) {
+  document.querySelectorAll('[onclick^="refreshPrices"]').forEach(b => {
+    b.disabled = on;
+    b.classList.toggle('is-busy', on);
+    if (!b.dataset.label) b.dataset.label = b.innerHTML;
+    b.innerHTML = on ? ic('refresh') + ' جارٍ تحديث الأسعار...' : b.dataset.label;
+  });
+}
+
+async function refreshPrices(opts) {
+  opts = opts || {};
+  if (priceBusy) return;
+  const owned = computeHoldings().filter(h => h.shares > 0);
+  const withSym = owned.filter(h => priceValidSymbol(h.symbol));
+  const noSym = owned.filter(h => !priceValidSymbol(h.symbol));
+  if (!withSym.length) {
+    if (!opts.silent) priceShowResult({ rows: [], failed: [], noSym, msg: owned.length ? 'لا توجد شركات مملوكة برمز صحيح (4 أرقام مثل 2010). أضف الرمز في عملية الشراء ثم أعد المحاولة.' : 'لا توجد شركات مملوكة حالياً.' });
+    return;
+  }
+  priceBusy = true;
+  priceSetBusy(true);
+  try {
+    const symbols = [...new Set(withSym.map(h => h.symbol.trim()))];
+    const ctrl = new AbortController();
+    const to = setTimeout(() => ctrl.abort(), 30000);
+    let res;
+    try {
+      res = await fetch(PRICE_FN_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'apikey': SB_KEY },
+        body: JSON.stringify({ symbols }),
+        signal: ctrl.signal
+      });
+    } finally { clearTimeout(to); }
+    if (res.status === 404) throw new Error('notdeployed');
+    if (res.status === 401 || res.status === 403) throw new Error('auth');
+    if (!res.ok) throw new Error('http' + res.status);
+    const data = await res.json();
+    if (!secIsAdmin()) return;   /* قُفلت المحفظة أثناء الطلب */
+
+    const prices = (data && data.prices) || {};
+    const errors = (data && data.errors) || {};
+    const rows = [], failed = [];
+    for (const h of withSym) {
+      const q = prices[h.symbol.trim()];
+      const p = q ? Number(q.price) : NaN;
+      if (isFinite(p) && p > 0) rows.push({ h, old: h.curPrice, price: p, prev: q.prevClose != null ? Number(q.prevClose) : null, time: q.time || null });
+      else failed.push({ h, err: errors[h.symbol.trim()] || 'لم يُعثر على سعر' });
+    }
+    if (rows.length) {
+      pushHistory();   /* تحديث واحد = خطوة تراجع واحدة */
+      rows.forEach(r => { state.currentPrices[r.h.key] = r.price; });
+      state.currentPrices[PRICE_META_KEY] = Date.now();
+      persistState(true);
+      renderAll();
+      if (activeDetailKey) openDetailModal(activeDetailKey);
+    }
+    if (opts.silent) {
+      if (rows.length) showToast('تم تحديث أسعار ' + rows.length + ' شركة تلقائياً');
+    } else {
+      priceShowResult({ rows, failed, noSym });
+    }
+  } catch (e) {
+    const m = String(e && e.message || e);
+    const msg = m === 'notdeployed'
+      ? 'خدمة الأسعار غير مُفعّلة بعد في Supabase (دالة tadawul-prices غير موجودة). فعّلها مرة واحدة حسب الخطوات المرفقة.'
+      : m === 'auth'
+        ? 'رفضت خدمة الأسعار الطلب. تأكد من إيقاف خيار التحقق من JWT في إعدادات دالة tadawul-prices.'
+        : (e && e.name === 'AbortError') ? 'انتهت مهلة الاتصال بخدمة الأسعار. حاول مرة أخرى.'
+          : 'تعذر الاتصال بخدمة الأسعار. تحقق من الإنترنت ثم حاول مرة أخرى.';
+    if (opts.silent) showToast('تعذر تحديث الأسعار تلقائياً');
+    else priceShowResult({ rows: [], failed: [], noSym: [], msg });
+  } finally {
+    priceBusy = false;
+    priceSetBusy(false);
+  }
+}
+
+function priceShowResult(r) {
+  const body = document.getElementById('priceBody');
+  const chg = (a, b) => (b && b > 0) ? (a - b) / b * 100 : null;
+  let html = '';
+  if (r.msg) html += `<div class="lock-msg err" style="margin-bottom:10px;">${r.msg}</div>`;
+  if (r.rows.length) {
+    html += `<div class="lock-msg ok" style="margin-bottom:10px;">تم تحديث أسعار ${r.rows.length} شركة. يمكنك التراجع عن التحديث كاملاً بزر «تراجع».</div>
+      <div class="table-wrap"><table class="striped-table" style="min-width:640px;">
+        <thead><tr><th>الشركة / الرمز</th><th>السعر السابق في المحفظة</th><th>السعر الجديد</th><th>فرق عن السعر السابق</th><th>تغير اليوم في السوق</th><th>وقت السعر</th></tr></thead>
+        <tbody>${r.rows.map(x => {
+          const d = chg(x.price, x.old), day = chg(x.price, x.prev);
+          return `<tr>
+            <td><strong>${x.h.name}</strong> / ${x.h.symbol}</td>
+            <td>${fmt(x.old)}</td>
+            <td><strong>${fmt(x.price)}</strong></td>
+            <td class="${signClass(d || 0)}">${d == null ? '-' : fmt(x.price - x.old) + ' (' + fmt(d) + '%)'}</td>
+            <td class="${signClass(day || 0)}">${day == null ? '-' : fmt(day) + '%'}</td>
+            <td>${fmtDT(x.time)}</td>
+          </tr>`;
+        }).join('')}</tbody></table></div>`;
+  }
+  if (r.failed.length) {
+    html += `<div class="section-sub">لم يُحدَّث سعرها (بقي السعر السابق)</div>
+      <div class="hint-mini" style="font-size:0.8rem;line-height:1.9;">${r.failed.map(x => `• ${x.h.name} / ${x.h.symbol} — تأكد من صحة الرمز`).join('<br>')}</div>`;
+  }
+  if (r.noSym.length) {
+    html += `<div class="section-sub">شركات بدون رمز صحيح (تُحدَّث يدوياً)</div>
+      <div class="hint-mini" style="font-size:0.8rem;line-height:1.9;">${r.noSym.map(h => `• ${h.name}${h.symbol ? ' / ' + h.symbol : ''}`).join('<br>')}<br>الرمز 4 أرقام كما في تداول (مثال: سابك 2010).</div>`;
+  }
+  html += `<div class="hint-mini" style="margin-top:12px;">المصدر: Yahoo Finance. الأسعار للمتابعة فقط وقد تتأخر حتى 15 دقيقة عن السوق.</div>`;
+  body.innerHTML = html;
+  document.getElementById('priceModal').classList.add('open');
+}
+
+/* تحديث تلقائي صامت عند الدخول بصلاحية كاملة — بعد اكتمال تحميل السحابة فقط، حتى لا تُكتب بيانات قديمة فوق الأحدث */
+function priceAutoRefresh() {
+  let tries = 0;
+  const tick = () => {
+    if (!secIsAdmin()) return;
+    if (!cloudReady) { if (++tries < 20) setTimeout(tick, 1500); return; }
+    if (Date.now() - priceLastAt() >= PRICE_AUTO_AFTER_MS) refreshPrices({ silent: true });
+  };
+  setTimeout(tick, 1200);
+}
+
+/* =====================================================================
+   نظام الدخول بكلمة المرور مع مستويين للصلاحيات (يعملان بصمت في الخلفية)
+   - شاشة الدخول: حقل واحد فقط، ولا تذكر أي أدوار أو مستويات.
+   - الصلاحية تُحدَّد تلقائياً حسب الكلمة المدخلة: صلاحية كاملة أو عرض فقط.
+   - لا تُكتب كلمات المرور كنص في الكود ولا في التخزين؛ تُحفظ بصمات PBKDF2-SHA-256 فقط.
+   - الجلسة: sessionStorage + قفل بعد 30 دقيقة بلا نشاط.
    ===================================================================== */
 var APP_LOCKED = true;
-const LOCK_KEY = 'tadawul_lock_v1';
+var SEC_ROLE = null;               /* 'admin' | 'viewer' | null */
+var cloudBlockedPending = false;   /* حفظ سحابي مؤجل حتى دخول بصلاحية كاملة */
+let SEC_SIG = '';
+const AUTH_KEY = 'tadawul_auth_v3';
+const AUTH_VER = 3;
 const LOCK_FAIL_KEY = 'tadawul_lock_fail_v1';
+const LOCK_SESSION_KEY = 'tadawul_auth_session_v3';
 const SEC_MIN_LEN = 6;
 const SEC_PBKDF2_ITER = 250000;
 const SEC_FALLBACK_ITER = 20000;
-const LOCK_SESSION_KEY = 'tadawul_lock_session_v1';   /* sessionStorage: يُمسح تلقائياً عند إغلاق التبويب/المتصفح */
-const SEC_IDLE_MS = 30 * 60 * 1000;                     /* 30 دقيقة عدم نشاط = 1800 ثانية */
+const SEC_IDLE_MS = 30 * 60 * 1000;   /* 1800 ثانية */
 let secLastActivity = Date.now();
 let secLastSessionSave = 0;
 let secCountdown = null;
+let secPushTimer = null;
 
-/* ---- التخزين ---- */
-function secGetRec() {
-  try {
-    const r = JSON.parse(localStorage.getItem(LOCK_KEY));
-    return r && r.pw && r.pw.hash && r.pw.salt ? r : null;
-  } catch (e) { return null; }
-}
-function secSetRec(r) {
-  try { localStorage.setItem(LOCK_KEY, JSON.stringify(r)); return secGetRec() !== null; } catch (e) { return false; }
-}
-function lockEnabled() { return !!secGetRec(); }
+/* بصمات كلمات المرور الافتراضية فقط (وليست الكلمات نفسها) */
+const SEC_DEFAULT_AUTH = {"admin": [{"algo": "pbkdf2", "salt": "17e97917639c8c46d12678dced73f7d4", "iter": 250000, "hash": "6157475ab91d086affabc857cecc36b703dfaec27c56c5b6f34ef14cdd12959c"}, {"algo": "sha256x", "salt": "edb879e76e0581c7976fe013aa39cf8e", "iter": 20000, "hash": "eccda66c9d19caac36cd3bb1f142dcf8ebdd49b2a1512c0918face09b55d492e"}], "viewer": [{"algo": "pbkdf2", "salt": "5bca9c4c9d4bfe235ba500a734ec7f55", "iter": 250000, "hash": "b2a6d36e2f62002c57d7c1a40f8e5a4e5b04719cca3b9e407c628cfbdfaec41b"}, {"algo": "sha256x", "salt": "616e7c68e1d188e455268cd6cbb4e776", "iter": 20000, "hash": "cf544e1108cc8892a793b7bceaec99ae832e03e32e02d0b47624b17f3ebfc28b"}]};
+
+function lockEnabled() { return true; }
 function clearDataHash() {
   try {
     if (location.hash && location.hash.startsWith('#data=')) history.replaceState(null, '', location.href.split('#')[0]);
@@ -2315,35 +2527,125 @@ function secFocus(id) {
   setTimeout(() => { const el = document.getElementById(id); if (el && document.visibilityState !== 'hidden') el.focus(); }, 60);
 }
 
+
+/* ---- بيانات الاعتماد (كلمات المرور المشفّرة) ---- */
+function secValidCred(c) {
+  return !!(c && typeof c === 'object' && (c.algo === 'pbkdf2' || c.algo === 'sha256x') &&
+    /^[0-9a-f]{8,}$/.test(c.salt || '') && /^[0-9a-f]{64}$/.test(c.hash || '') && Number(c.iter) > 0);
+}
+function secValidAuth(a) { return !!(a && typeof a === 'object' && a.v === AUTH_VER && secValidCred(a.admin) && secValidCred(a.viewer)); }
+function secGetAuth() {
+  try { const a = JSON.parse(localStorage.getItem(AUTH_KEY)); return secValidAuth(a) ? a : null; } catch (e) { return null; }
+}
+function secSetAuth(a) {
+  try { localStorage.setItem(AUTH_KEY, JSON.stringify(a)); return !!secGetAuth(); } catch (e) { return false; }
+}
+function secUsable(c) { return c.algo === 'sha256x' || secHasSubtle(); }
+function secCreds(role) { const a = secGetAuth(); return a ? [a[role]] : SEC_DEFAULT_AUTH[role]; }
+async function secVerifyRole(pw, role) {
+  const c = secCreds(role).find(secUsable);
+  if (!c) throw new Error('nosubtle');
+  return secVerify(pw, c);
+}
+function secSig(role) {
+  if (!role) return '';
+  const c = secCreds(role)[0];
+  return role + ':' + c.salt + ':' + c.hash.slice(0, 16);
+}
+/* نسخة قابلة للتعديل من بيانات الاعتماد الحالية (الافتراضية عند أول تغيير) */
+function secBaseAuth() {
+  const a = secGetAuth();
+  if (a) return JSON.parse(JSON.stringify(a));
+  const pick = r => JSON.parse(JSON.stringify(SEC_DEFAULT_AUTH[r].find(secUsable) || SEC_DEFAULT_AUTH[r][0]));
+  return { v: AUTH_VER, admin: pick('admin'), viewer: pick('viewer'), rc: null, updated: '' };
+}
+function secCommitAuth(a) {
+  a.updated = new Date().toISOString();
+  if (!secSetAuth(a)) return false;
+  if (SEC_ROLE) { SEC_SIG = secSig(SEC_ROLE); secSessionSave(); }
+  secPushAuth();
+  return true;
+}
+
+/* ---- مزامنة كلمات المرور المشفّرة بين الأجهزة عبر نفس سجل السحابة ----
+   التغيير من الإعدادات يصل فوراً للأجهزة الأخرى، وأي جلسة بكلمة قديمة تُقفل. */
+function secAdoptRemoteAuth(r) {
+  if (!secValidAuth(r) || !r.updated) return false;
+  const l = secGetAuth();
+  if (l && (l.updated || '') >= r.updated) return false;
+  secSetAuth(r);
+  secVerifySessionSig();
+  return true;
+}
+async function secPushAuth() {
+  clearTimeout(secPushTimer);
+  const local = secGetAuth();
+  if (!local) return;
+  if (!cloudReady || !sb) { secPushTimer = setTimeout(secPushAuth, 15000); return; }
+  try {
+    const row = await fetchRow();
+    const sd = row && row.state_data && typeof row.state_data === 'object' ? row.state_data : {};
+    if (secValidAuth(sd.auth) && (sd.auth.updated || '') > (local.updated || '')) { secAdoptRemoteAuth(sd.auth); return; }
+    const stamp = new Date().toISOString();
+    /* يُحدَّث حقل كلمات المرور فقط مع الإبقاء على بيانات المحفظة السحابية كما هي */
+    const { error } = await sb.from('realtime_sync_state').upsert(
+      { id: ROW_ID, device: DEVICE_ID, updated_at: stamp, state_data: Object.assign({}, sd, { auth: local }) },
+      { onConflict: 'id' });
+    if (error) throw error;
+    lastRemoteStamp = stamp;
+  } catch (e) {
+    secPushTimer = setTimeout(secPushAuth, 15000);
+  }
+}
+
+/* ---- الجلسة ---- */
+function secSessionSave() {
+  if (APP_LOCKED || !SEC_ROLE) return;
+  secLastSessionSave = Date.now();
+  try { sessionStorage.setItem(LOCK_SESSION_KEY, JSON.stringify({ role: SEC_ROLE, sig: SEC_SIG, last: secLastActivity })); } catch (e) {}
+}
+function secSessionClear() { try { sessionStorage.removeItem(LOCK_SESSION_KEY); } catch (e) {} }
+function secSessionGet() {
+  try {
+    const x = JSON.parse(sessionStorage.getItem(LOCK_SESSION_KEY));
+    if (!x || (x.role !== 'admin' && x.role !== 'viewer')) return null;
+    if (x.sig !== secSig(x.role)) return null;
+    const now = Date.now();
+    if (!(x.last <= now + 60000) || now - x.last >= SEC_IDLE_MS) return null;
+    return x;
+  } catch (e) { return null; }
+}
+function secVerifySessionSig() {
+  if (!APP_LOCKED && SEC_ROLE && SEC_SIG !== secSig(SEC_ROLE)) secLock();
+}
+
+/* ---- الصلاحيات ---- */
+function secIsAdmin() { return !APP_LOCKED && SEC_ROLE === 'admin'; }
+function secDeny() { try { showToast('هذا الإجراء غير متاح'); } catch (e) {} }
+function secApplyRole() {
+  document.body.classList.toggle('role-viewer', !APP_LOCKED && SEC_ROLE === 'viewer');
+}
+/* في وضع العرض فقط: تعطيل حقول الإدخال داخل الجداول والتفاصيل */
+function secApplyReadOnly() {
+  if (APP_LOCKED || SEC_ROLE === 'admin') return;
+  document.querySelectorAll('.price-input, .sel-box, #detailPriceInp, #notebookPanel input[type="file"]')
+    .forEach(el => { el.disabled = true; });
+}
+
 /* ---- عرض شاشات القفل ---- */
 function secShow(view, data) {
   data = data || {};
   clearInterval(secCountdown);
   const card = document.getElementById('lockCard');
-  const note = `<div class="lock-note">${ic('shield')}<span>كلمة المرور لا تُحفظ كنص؛ تُحفظ منها بصمة مشفّرة (PBKDF2-SHA-256 مع ملح عشوائي) في هذا المتصفح فقط.</span></div>`;
-
-  if (view === 'setup') {
-    card.innerHTML = `${secLogo()}
-      <h2 class="lock-title" id="lockTitle">حماية المحفظة بكلمة مرور</h2>
-      <p class="lock-sub">أنشئ كلمة مرور ليُطلب إدخالها عند كل فتح للتطبيق قبل عرض الأسهم والتوزيعات والأرصدة.</p>
-      <form class="lock-form" onsubmit="secDoSetup(); return false;" autocomplete="off">
-        <div><label>كلمة المرور الجديدة</label>${secPwField('lkNew', `${SEC_MIN_LEN} خانات على الأقل`, 'new-password', true)}</div>
-        <div><label>تأكيد كلمة المرور</label>${secPwField('lkNew2', 'أعد كتابة كلمة المرور', 'new-password', false)}</div>
-        <button class="primary lock-btn" type="submit" id="lkBtn">${ic('lock')} إنشاء كلمة المرور</button>
-        <div class="lock-msg" id="lkMsg" role="alert"></div>
-      </form>${note}`;
-    secFocus('lkNew');
-    return;
-  }
 
   if (view === 'unlock') {
     card.innerHTML = `${secLogo()}
       <h2 class="lock-title" id="lockTitle">المحفظة مقفلة</h2>
-      <p class="lock-sub">أدخل كلمة المرور لعرض بيانات المحفظة.</p>
+      <p class="lock-sub">أدخل كلمة المرور للمتابعة.</p>
       <form class="lock-form" onsubmit="secDoUnlock(); return false;">
         <input type="text" autocomplete="username" value="مالي" style="display:none;" aria-hidden="true">
         ${secPwField('lkPw', 'كلمة المرور', 'current-password', false)}
-        <button class="primary lock-btn" type="submit" id="lkBtn">${ic('unlock')} فتح المحفظة</button>
+        <button class="primary lock-btn" type="submit" id="lkBtn">${ic('unlock')} دخول</button>
         <div class="lock-msg" id="lkMsg" role="alert"></div>
       </form>
       <button class="lock-link" type="button" onclick="secShow('forgot')">نسيت كلمة المرور؟</button>`;
@@ -2352,187 +2654,153 @@ function secShow(view, data) {
   }
 
   if (view === 'forgot') {
-    const hasRc = !!(secGetRec() || {}).rc;
+    const a = secGetAuth();
+    const hasRc = !!(a && secValidCred(a.rc));
     card.innerHTML = `${secLogo()}
       <h2 class="lock-title" id="lockTitle">استعادة الدخول</h2>
-      <p class="lock-sub">أدخل رمز الاسترداد الذي ظهر لك عند إنشاء كلمة المرور، ثم اختر كلمة مرور جديدة.</p>
-      ${hasRc ? `<form class="lock-form" onsubmit="secDoForgot(); return false;" autocomplete="off">
+      ${hasRc ? `<p class="lock-sub">أدخل رمز الاسترداد، ثم اختر كلمة مرور جديدة.</p>
+      <form class="lock-form" onsubmit="secDoForgot(); return false;" autocomplete="off">
         <div><label>رمز الاسترداد</label>
           <input type="text" id="lkCode" dir="ltr" placeholder="XXXX-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" spellcheck="false" style="text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:1px;padding:11px;">
         </div>
         <div><label>كلمة المرور الجديدة</label>${secPwField('lkNew', `${SEC_MIN_LEN} خانات على الأقل`, 'new-password', true)}</div>
         <div><label>تأكيد كلمة المرور الجديدة</label>${secPwField('lkNew2', 'أعد كتابة كلمة المرور', 'new-password', false)}</div>
-        <button class="primary lock-btn" type="submit" id="lkBtn">${ic('key')} تعيين كلمة المرور الجديدة</button>
+        <button class="primary lock-btn" type="submit" id="lkBtn">${ic('key')} تعيين كلمة المرور</button>
         <div class="lock-msg" id="lkMsg" role="alert"></div>
-      </form>` : '<div class="lock-msg err" id="lkMsg">لا يوجد رمز استرداد محفوظ على هذا الجهاز.</div>'}
-      <button class="lock-link" type="button" onclick="secShow('unlock')">رجوع لتسجيل الدخول</button>
-      <div class="lock-note">${ic('warn')}<span><strong>فقدت رمز الاسترداد أيضاً؟</strong> امسح بيانات هذا الموقع من إعدادات المتصفح (Safari: الإعدادات ← Safari ← متقدم ← بيانات مواقع الويب. Chrome: إعدادات الموقع ← مسح البيانات)، ثم افتح التطبيق وأنشئ كلمة مرور جديدة. بيانات المحفظة تعود تلقائياً من السحابة بعد الدخول؛ ويُفضَّل تحميل نسخة JSON احتياطية دورياً.</span></div>`;
-    if (secWaitLeft() > 0) secApplyWait(); else secFocus('lkCode');
+      </form>`
+      : `<p class="lock-sub">لا يوجد رمز استرداد مُفعَّل، لذلك لا يمكن إعادة ضبط كلمة المرور من هذه الشاشة.</p><div class="lock-msg" id="lkMsg"></div>`}
+      <button class="lock-link" type="button" onclick="secShow('unlock')">رجوع</button>`;
+    if (hasRc) { if (secWaitLeft() > 0) secApplyWait(); else secFocus('lkCode'); }
     return;
   }
 
   if (view === 'recovery') {
     card.innerHTML = `${secLogo()}
-      <h2 class="lock-title" id="lockTitle">${data.title || 'احفظ رمز الاسترداد'}</h2>
-      <p class="lock-sub">${data.sub || ''} هذا الرمز هو الطريقة الوحيدة لإعادة ضبط كلمة المرور إذا نسيتها، ويظهر <strong>مرة واحدة فقط</strong>. انسخه واحفظه خارج هذا الجهاز (مثل مدير كلمات المرور).</p>
+      <h2 class="lock-title" id="lockTitle">تم تعيين كلمة المرور</h2>
+      <p class="lock-sub">رمز الاسترداد القديم لم يعد صالحاً. هذا رمزك الجديد ويظهر <strong>مرة واحدة فقط</strong>؛ احفظه في مكان آمن.</p>
       <div class="rec-code" id="lkRec">${data.code}</div>
       <button type="button" class="lock-btn" style="margin-bottom:10px;" onclick="secCopyFrom('lkRec', this)">${ic('copy')} نسخ الرمز</button>
-      <label class="rec-check"><input type="checkbox" id="lkSaved" onchange="document.getElementById('lkGo').disabled = !this.checked"> حفظت رمز الاسترداد في مكان آمن</label>
-      <button class="primary lock-btn" type="button" id="lkGo" disabled onclick="secUnlockApp()">${ic('unlock')} متابعة إلى المحفظة</button>`;
-    return;
+      <label class="rec-check"><input type="checkbox" id="lkSaved" onchange="document.getElementById('lkGo').disabled = !this.checked"> حفظت الرمز في مكان آمن</label>
+      <button class="primary lock-btn" type="button" id="lkGo" disabled onclick="secUnlockApp('${data.role}')">${ic('unlock')} متابعة</button>`;
   }
 }
 
-/* ---- العمليات ---- */
-async function secDoSetup() {
-  const a = secVal('lkNew'), b = secVal('lkNew2');
-  const err = secCheckNew(a, b);
-  if (err) { secMsg('lkMsg', err, 'err'); secShake(); return; }
-  secBusy('lkBtn', true, 'جارٍ التشفير...');
-  try {
-    const pw = await secMakeHash(a);
-    const code = secGenCode();
-    const rc = await secMakeHash(secNormCode(code));
-    const rec = { v: 1, pw, rc, created: new Date().toISOString() };
-    if (!secSetRec(rec)) {
-      secBusy('lkBtn', false);
-      document.getElementById('lkMsg').innerHTML = 'تعذر حفظ كلمة المرور: التخزين المحلي غير متاح في هذا المتصفح (قد يكون وضع التصفح الخاص). '
-        + '<button type="button" class="lock-link" onclick="secUnlockApp()">متابعة بدون حماية مؤقتاً</button>';
-      document.getElementById('lkMsg').className = 'lock-msg err';
-      return;
-    }
-    secClearFails();
-    clearDataHash();
-    secShow('recovery', { code, title: 'تم إنشاء كلمة المرور' });
-  } catch (e) {
-    secBusy('lkBtn', false);
-    secMsg('lkMsg', 'تعذر إنشاء كلمة المرور في هذا المتصفح. جرّب متصفحاً حديثاً.', 'err');
-  }
-}
-
+/* ---- الدخول: كلمة واحدة، والصلاحية تُحدَّد تلقائياً ---- */
 async function secDoUnlock() {
   if (secWaitLeft() > 0) { secApplyWait(); return; }
   const inp = document.getElementById('lkPw');
   const pw = inp ? inp.value : '';
   if (!pw) { secMsg('lkMsg', 'اكتب كلمة المرور.', 'err'); secShake(); return; }
-  const r = secGetRec();
-  if (!r) { secShow('setup'); return; }
   secBusy('lkBtn', true);
-  let ok = false;
-  try { ok = await secVerify(pw, r.pw); }
-  catch (e) {
+  let role = null;
+  try {
+    /* تُفحص الكلمة مقابل الصلاحيتين معاً وبنفس الوقت، فلا يكشف زمن الاستجابة أي شيء */
+    const [isAdmin, isViewer] = await Promise.all([secVerifyRole(pw, 'admin'), secVerifyRole(pw, 'viewer')]);
+    role = isAdmin ? 'admin' : (isViewer ? 'viewer' : null);
+  } catch (e) {
     secBusy('lkBtn', false);
-    secMsg('lkMsg', 'تعذّر التحقق: هذا المتصفح لا يدعم التشفير المطلوب. افتح التطبيق من نفس الرابط (https) الذي أنشأت عليه كلمة المرور.', 'err');
+    secMsg('lkMsg', 'تعذّر التحقق في هذا المتصفح. افتح التطبيق من رابطه الأصلي (https).', 'err');
     return;
   }
-  if (ok) {
-    secClearFails();
-    /* ترقية صامتة للتشفير الأقوى إن كانت كلمة المرور أُنشئت بالطريقة الاحتياطية */
-    if (r.pw.algo !== 'pbkdf2' && secHasSubtle()) { try { r.pw = await secMakeHash(pw); secSetRec(r); } catch (e) {} }
-    secUnlockApp();
-    return;
-  }
+  if (role) { secClearFails(); secUnlockApp(role); return; }
   secBusy('lkBtn', false);
-  const f = secRegFail();
+  secRegFail();
   inp.value = '';
   secShake();
   if (secWaitLeft() > 0) { secApplyWait(); return; }
-  const left = 5 - (f.n % 5);
-  secMsg('lkMsg', `كلمة المرور غير صحيحة. متبقٍ ${left} ${left === 1 ? 'محاولة' : (left === 2 ? 'محاولتان' : 'محاولات')} قبل الإيقاف المؤقت.`, 'err');
+  secMsg('lkMsg', 'كلمة المرور غير صحيحة.', 'err');
   secFocus('lkPw');
 }
 
 async function secDoForgot() {
   if (secWaitLeft() > 0) { secApplyWait(); return; }
-  const r = secGetRec();
+  const a0 = secGetAuth();
   const code = secNormCode(secVal('lkCode'));
-  const a = secVal('lkNew'), b = secVal('lkNew2');
-  if (!r || !r.rc) { secMsg('lkMsg', 'لا يوجد رمز استرداد محفوظ على هذا الجهاز.', 'err'); return; }
+  const p1 = secVal('lkNew'), p2 = secVal('lkNew2');
+  if (!a0 || !secValidCred(a0.rc)) return;
   if (code.length !== 16) { secMsg('lkMsg', 'رمز الاسترداد يتكون من 16 حرفاً ورقماً، مثل: ABCD-EFGH-JKLM-NPQR', 'err'); secShake(); return; }
-  const err = secCheckNew(a, b);
+  const err = secCheckNew(p1, p2);
   if (err) { secMsg('lkMsg', err, 'err'); secShake(); return; }
   secBusy('lkBtn', true);
-  let ok = false;
-  try { ok = await secVerify(code, r.rc); } catch (e) { ok = false; }
-  if (!ok) {
-    secBusy('lkBtn', false);
-    secRegFail();
-    secShake();
-    if (secWaitLeft() > 0) secApplyWait(); else secMsg('lkMsg', 'رمز الاسترداد غير صحيح. تأكد من كتابته كما حفظته.', 'err');
-    return;
-  }
   try {
-    r.pw = await secMakeHash(a);
+    if (!(await secVerify(code, a0.rc))) {
+      secBusy('lkBtn', false); secRegFail(); secShake();
+      if (secWaitLeft() > 0) secApplyWait(); else secMsg('lkMsg', 'رمز الاسترداد غير صحيح.', 'err');
+      return;
+    }
+    if (await secVerifyRole(p1, 'viewer')) { secBusy('lkBtn', false); secMsg('lkMsg', 'اختر كلمة مرور أخرى.', 'err'); return; }
+    const a = secBaseAuth();
+    a.admin = await secMakeHash(p1);
     const newCode = secGenCode();
-    r.rc = await secMakeHash(secNormCode(newCode));
-    secSetRec(r);
+    a.rc = await secMakeHash(secNormCode(newCode));
+    if (!secCommitAuth(a)) throw new Error('save');
     secClearFails();
-    secShow('recovery', { code: newCode, title: 'تم تعيين كلمة مرور جديدة', sub: 'رمز الاسترداد القديم لم يعد صالحاً، وهذا رمزك الجديد.' });
+    secShow('recovery', { code: newCode, role: 'admin' });
   } catch (e) {
     secBusy('lkBtn', false);
     secMsg('lkMsg', 'تعذر حفظ كلمة المرور الجديدة.', 'err');
   }
 }
 
-/* keepLast: عند استئناف جلسة قائمة نُبقي وقت آخر نشاط الحقيقي حتى يستمر عدّاد الـ30 دقيقة بدقة */
-function secUnlockApp(keepLast) {
+function secUnlockApp(role, keepLast) {
+  if (role !== 'admin' && role !== 'viewer') return;
   APP_LOCKED = false;
+  SEC_ROLE = role;
+  SEC_SIG = secSig(role);
   clearInterval(secCountdown);
   document.getElementById('lockCard').innerHTML = '';
   document.body.classList.remove('locked');
+  secApplyRole();
   if (keepLast !== true) secLastActivity = Date.now();
   secSessionSave();
   renderAll();
   switchView(activeView);
+  if (role === 'admin' && (cloudBlockedPending || isDirty())) { cloudBlockedPending = false; scheduleCloudSave(300); }
+  if (role === 'admin' && typeof priceAutoRefresh === 'function') priceAutoRefresh();
 }
 
 function secLock() {
-  if (!lockEnabled() || APP_LOCKED) return;
+  if (APP_LOCKED) return;
   APP_LOCKED = true;
+  SEC_ROLE = null;
+  SEC_SIG = '';
   secSessionClear();
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
   document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
   activeDetailKey = null;
   secClearRendered();
   document.body.classList.add('locked');
+  secApplyRole();
   secShow('unlock');
+}
+
+/* تسجيل الخروج: ينهي الجلسة الحالية فوراً ويعيد لشاشة الدخول لتدخل بكلمة أخرى.
+   يمسح سجل التراجع/الإعادة حتى تبدأ الجلسة التالية نظيفة (البيانات المحفوظة لا تتأثر). */
+function secLogout() {
+  if (APP_LOCKED) return;
+  historyStack = []; redoStack = [];
+  activeView = 'dashboard';
+  secLock();
+  switchView('dashboard');
+  const t = document.getElementById('lockTitle');
+  if (t) t.textContent = 'تسجيل الدخول';
 }
 
 /* يمسح البيانات المعروضة من الصفحة أثناء القفل (البيانات نفسها محفوظة ولا تتأثر) */
 function secClearRendered() {
-  ['summaryGrid', 'holdingsPanel', 'transactionsPanel', 'actionsPanel', 'dividendsPanel', 'comparePanel', 'notebookPanel', 'detailBody', 'secRecOut']
+  ['summaryGrid', 'holdingsPanel', 'transactionsPanel', 'actionsPanel', 'dividendsPanel', 'comparePanel', 'notebookPanel', 'detailBody', 'secRecOut', 'priceBody']
     .forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
   const ja = document.getElementById('jsonArea'); if (ja) ja.value = '';
   const dl = document.getElementById('companyNamesList'); if (dl) dl.innerHTML = '';
 }
 
-/* ---- الجلسة: تبقى مفتوحة عند التبديل بين التبويبات أو الخروج المؤقت ----
-   - تُحفظ في sessionStorage (خاص بهذا التبويب، ويُمسح عند إغلاق التبويب أو المتصفح بالكامل).
-   - مربوطة بكلمة المرور الحالية؛ تغييرها من جهاز/تبويب آخر يُبطل الجلسة.
-   - بيانات المحفظة نفسها تبقى في التخزين الدائم ولا تتأثر. */
-function secSig() { const r = secGetRec(); return r ? r.pw.salt + ':' + r.pw.hash.slice(0, 16) : ''; }
-function secSessionSave() {
-  if (APP_LOCKED) return;
-  secLastSessionSave = Date.now();
-  try { sessionStorage.setItem(LOCK_SESSION_KEY, JSON.stringify({ sig: secSig(), last: secLastActivity })); } catch (e) {}
-}
-function secSessionClear() { try { sessionStorage.removeItem(LOCK_SESSION_KEY); } catch (e) {} }
-function secSessionGet() {
-  try {
-    const x = JSON.parse(sessionStorage.getItem(LOCK_SESSION_KEY));
-    if (!x || !x.sig || x.sig !== secSig()) return null;
-    const now = Date.now();
-    if (!(x.last <= now + 60000) || now - x.last >= SEC_IDLE_MS) return null;
-    return x;
-  } catch (e) { return null; }
-}
-
 /* ---- القفل بعد 30 دقيقة متواصلة بلا نشاط ---- */
 function secIdleExpired() { return Date.now() - secLastActivity >= SEC_IDLE_MS; }
 function secCheckIdle() {
-  if (!APP_LOCKED && lockEnabled() && secIdleExpired()) secLock();
+  if (APP_LOCKED) return;
+  if (secIdleExpired()) { secLock(); return; }
+  secVerifySessionSig();
 }
-/* أي حركة أو نقر أو كتابة أو تمرير أو تعديل تُحدّث وقت آخر نشاط */
 function secTouch() {
   if (APP_LOCKED) return;
   if (secIdleExpired()) { secLock(); return; }   /* رجوع بعد انقضاء المدة: يُقفل ولا يُجدَّد */
@@ -2541,9 +2809,6 @@ function secTouch() {
 }
 ['pointerdown', 'pointermove', 'mousemove', 'keydown', 'input', 'change', 'touchstart', 'touchmove', 'wheel', 'scroll']
   .forEach(ev => window.addEventListener(ev, secTouch, { passive: true, capture: true }));
-
-/* فحص دوري + فحص فوري عند الرجوع للتبويب (المؤقتات تتوقف أو تتباطأ في الخلفية،
-   لذا يُحسب الفرق الزمني الفعلي من وقت آخر نشاط وليس من المؤقت) */
 setInterval(secCheckIdle, 15000);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') secCheckIdle();
@@ -2552,73 +2817,95 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('focus', secCheckIdle);
 window.addEventListener('pageshow', secCheckIdle);
 window.addEventListener('pagehide', secSessionSave);
+/* تغيير كلمة المرور من تبويب آخر على نفس الجهاز: تحقق فوري */
+window.addEventListener('storage', e => { if (e.key === AUTH_KEY) secVerifySessionSig(); });
 
-/* ---- نافذة إعدادات الأمان ---- */
+/* ---- نافذة الأمان (بصلاحية كاملة فقط) ---- */
 function openSecModal() {
-  if (APP_LOCKED) return;
-  const r = secGetRec();
-  if (!r) return;
-  ['secCur', 'secNew', 'secNew2', 'secRecCur'].forEach(id => { document.getElementById(id).value = ''; });
-  secMeter('', 'secMeter');
-  secMsg('secPwMsg', ''); secMsg('secRecMsg', '');
+  ['secCur', 'secAdmNew', 'secAdmNew2', 'secViewNew', 'secViewNew2'].forEach(id => { document.getElementById(id).value = ''; });
+  secMeter('', 'secAdmM'); secMeter('', 'secViewM');
+  ['secAdmMsg', 'secViewMsg', 'secRecMsg'].forEach(id => secMsg(id, ''));
   document.getElementById('secRecOut').innerHTML = '';
   document.getElementById('secModal').classList.add('open');
 }
 
-async function secChangePassword() {
-  const r = secGetRec();
-  const cur = secVal('secCur'), a = secVal('secNew'), b = secVal('secNew2');
-  if (!r) return;
-  if (!cur) { secMsg('secPwMsg', 'اكتب كلمة المرور الحالية.', 'err'); return; }
-  const err = secCheckNew(a, b);
-  if (err) { secMsg('secPwMsg', err, 'err'); return; }
-  if (a === cur) { secMsg('secPwMsg', 'كلمة المرور الجديدة مطابقة للحالية؛ اختر كلمة مختلفة.', 'err'); return; }
-  secBusy('secPwBtn', true);
+async function secChangeRole(role) {
+  const pre = role === 'admin' ? 'secAdm' : 'secView';
+  const msgId = pre + 'Msg', btnId = pre + 'Btn';
+  const cur = secVal('secCur'), p1 = secVal(pre + 'New'), p2 = secVal(pre + 'New2');
+  if (!cur) { secMsg(msgId, 'اكتب كلمة مرور المشرف الحالية في الأعلى أولاً.', 'err'); return; }
+  const err = secCheckNew(p1, p2);
+  if (err) { secMsg(msgId, err, 'err'); return; }
+  secBusy(btnId, true);
   try {
-    if (!(await secVerify(cur, r.pw))) { secBusy('secPwBtn', false); secMsg('secPwMsg', 'كلمة المرور الحالية غير صحيحة.', 'err'); return; }
-    r.pw = await secMakeHash(a);
-    if (!secSetRec(r)) throw new Error('save');
-    secSessionSave();
-    ['secCur', 'secNew', 'secNew2'].forEach(id => { document.getElementById(id).value = ''; });
-    secMeter('', 'secMeter');
-    secMsg('secPwMsg', 'تم تغيير كلمة المرور بنجاح. رمز الاسترداد الحالي ما زال صالحاً.', 'ok');
-    showToast('تم تغيير كلمة المرور');
+    if (!(await secVerifyRole(cur, 'admin'))) { secMsg(msgId, 'كلمة مرور المشرف الحالية غير صحيحة.', 'err'); return; }
+    const other = role === 'admin' ? 'viewer' : 'admin';
+    if (await secVerifyRole(p1, other)) { secMsg(msgId, 'يجب أن تختلف كلمة مرور المشرف عن كلمة مرور المشاهدة.', 'err'); return; }
+    if (await secVerifyRole(p1, role)) { secMsg(msgId, 'كلمة المرور الجديدة مطابقة للحالية.', 'err'); return; }
+    const a = secBaseAuth();
+    a[role] = await secMakeHash(p1);
+    if (!secCommitAuth(a)) throw new Error('save');
+    [pre + 'New', pre + 'New2'].forEach(id => { document.getElementById(id).value = ''; });
+    if (role === 'admin') document.getElementById('secCur').value = '';   /* الكلمة الحالية تغيّرت */
+    secMeter('', pre + 'M');
+    secMsg(msgId, role === 'admin'
+      ? 'تم تغيير كلمة مرور المشرف. جلستك الحالية مستمرة، والأجهزة الأخرى تطلب الكلمة الجديدة.'
+      : 'تم تغيير كلمة مرور المشاهدة. أي جلسة مشاهدة مفتوحة تُقفل وتطلب الكلمة الجديدة.', 'ok');
+    showToast('تم تحديث كلمة المرور');
   } catch (e) {
-    secMsg('secPwMsg', 'تعذر حفظ كلمة المرور الجديدة.', 'err');
+    secMsg(msgId, 'تعذر حفظ كلمة المرور الجديدة.', 'err');
+  } finally {
+    secBusy(btnId, false);
   }
-  secBusy('secPwBtn', false);
 }
 
 async function secRegenRecovery() {
-  const r = secGetRec();
-  const cur = secVal('secRecCur');
-  if (!r) return;
-  if (!cur) { secMsg('secRecMsg', 'اكتب كلمة المرور الحالية أولاً.', 'err'); return; }
+  const cur = secVal('secCur');
+  if (!cur) { secMsg('secRecMsg', 'اكتب كلمة مرور المشرف الحالية في الأعلى أولاً.', 'err'); return; }
   secBusy('secRecBtn', true);
   try {
-    if (!(await secVerify(cur, r.pw))) { secBusy('secRecBtn', false); secMsg('secRecMsg', 'كلمة المرور الحالية غير صحيحة.', 'err'); return; }
+    if (!(await secVerifyRole(cur, 'admin'))) { secMsg('secRecMsg', 'كلمة مرور المشرف الحالية غير صحيحة.', 'err'); return; }
     const code = secGenCode();
-    r.rc = await secMakeHash(secNormCode(code));
-    if (!secSetRec(r)) throw new Error('save');
-    document.getElementById('secRecCur').value = '';
+    const a = secBaseAuth();
+    a.rc = await secMakeHash(secNormCode(code));
+    if (!secCommitAuth(a)) throw new Error('save');
     document.getElementById('secRecOut').innerHTML = `
       <div class="rec-code" id="secRecCode">${code}</div>
       <button type="button" onclick="secCopyFrom('secRecCode', this)">${ic('copy')} نسخ الرمز</button>`;
-    secMsg('secRecMsg', 'تم إنشاء رمز جديد ويظهر الآن فقط؛ احفظه في مكان آمن. الرمز القديم لم يعد صالحاً.', 'ok');
+    secMsg('secRecMsg', 'يظهر الرمز الآن فقط؛ احفظه في مكان آمن. أي رمز سابق لم يعد صالحاً.', 'ok');
   } catch (e) {
     secMsg('secRecMsg', 'تعذر إنشاء رمز الاسترداد.', 'err');
+  } finally {
+    secBusy('secRecBtn', false);
   }
-  secBusy('secRecBtn', false);
 }
 
+/* ---- منع أي تعديل برمجياً لغير صاحب الصلاحية الكاملة (حتى لو استُدعيت الدالة مباشرة) ---- */
+['openTxModal', 'saveTx', 'deleteTx', 'openDivModal', 'saveDiv', 'deleteDiv',
+ 'openActionModal', 'saveAction', 'deleteAction', 'updateCurrentPrice',
+ 'toggleIncluded', 'toggleAllIncluded', 'handleNotebookUpload', 'deletePhoto',
+ 'undo', 'redo', 'openBackupModal', 'downloadJSON', 'copyJSON', 'importJSON', 'resetPortfolio',
+ 'openSecModal', 'secChangeRole', 'secRegenRecovery', 'refreshPrices'
+].forEach(name => {
+  const f = window[name];
+  if (typeof f !== 'function') return;
+  window[name] = function () {
+    if (!secIsAdmin()) { secDeny(); return; }
+    return f.apply(this, arguments);
+  };
+});
+
 function secInit() {
-  if (!lockEnabled()) { secShow('setup'); return; }
+  /* إزالة سجلات نظام القفل السابق (كلمة مرور واحدة) لأن النظام الجديد يحل محلها */
+  try {
+    ['tadawul_lock_v1', 'tadawul_auth_v2'].forEach(k => localStorage.removeItem(k));
+    ['tadawul_lock_session_v1', 'tadawul_auth_session_v2'].forEach(k => sessionStorage.removeItem(k));
+  } catch (e) {}
   clearDataHash();
   const sess = secSessionGet();
   if (sess) {
-    /* نفس التبويب ولم يُغلق، وآخر نشاط أقل من 30 دقيقة: تستمر الجلسة بلا كلمة مرور */
     secLastActivity = sess.last;
-    secUnlockApp(true);
+    secUnlockApp(sess.role, true);
   } else {
     secSessionClear();
     secShow('unlock');
